@@ -17,7 +17,7 @@ with a reference number and then handed off to the studio's WhatsApp (wa.me link
 Call fallbacks). Artists, reviews and the shop stay hidden until real content exists and the
 matching switch is on.
 
-Admin (`/admin`): dashboard, enquiries, bookings, calendar and availability, clients, the
+Admin (`/admin`): dashboard, enquiries, bookings, calendar and availability, clients, invoices, the
 catalogue (services, add-ons, package templates, builder options, promotions), content (looks,
 portfolio, pages, FAQs, reviews, artists), shop (products, variants, orders), branding,
 feature switches, team and roles, and the audit history.
@@ -38,6 +38,27 @@ and Rescheduled → Confirmed. A booking's status can only change through
 `change_booking_status()`, `record_deposit()` and `assign_artist()`; a trigger blocks direct
 updates. Every transition is written to `booking_status_history`, which API roles cannot
 update or delete.
+
+### Invoices
+
+Created from a booking (or from scratch) under Admin → Invoices, edited as a draft with a live
+preview, then issued. Issuing assigns the next number in the financial year
+(`PREFIX/26-27/0001`: consecutive, at most 16 characters, CGST Rule 46), freezes the business
+details and recomputes every total on the server (`issue_invoice()`). Issued invoices can't be
+edited or deleted, only cancelled, and a cancelled number is never reused. Print or save as PDF
+from the browser.
+
+- **With GST**: titled “Tax Invoice”. CGST + SGST when the service is performed in the studio's
+  state, IGST otherwise (place of supply for beauty services is where they're performed, IGST
+  Act s.12(4)). Needs a GSTIN under Invoice details. Defaults to 5%, the rate for beauty services
+  without input tax credit since 22 Sep 2025, and SAC 9997; confirm both with your accountant.
+- **Without GST**: titled “Invoice” for an unregistered business, or “Bill of Supply” when a
+  registered business issues one for an exempt supply.
+- Business details (legal name, address, GSTIN, payment details) live in `invoice_settings`,
+  which only staff with invoice access can read. Super Admin and Business Owner have full
+  access, Studio Manager can create and issue, and other roles can't see invoices.
+- Invoices keep a snapshot of the client's details, so they survive the client record being
+  deleted, as tax law requires.
 
 ### Roles
 
@@ -75,7 +96,8 @@ data inventory, retention schedule, request procedure, breach runbook and owner 
 ```
 supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 functions · 0004 platform seed · 0005 hardening
                        0006 public RPC hardening · 0007 portrait illustration flag · 0008 enquiry email, link previews
-                       0009 customer confirmation switch · 0010 booking status emails
+                       0009 customer confirmation switch · 0010 booking status emails · 0011 invoices · 0012 Google reviews
+                       0013 privacy: erasure, data export, retention job
 supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
                        notify-booking: emails the customer when their booking status changes
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
@@ -162,6 +184,13 @@ npm run build                # typecheck + production build
   `local_language_enabled` is on.
 - Reviews appear only when approved with the client's permission. The Artists page appears
   only once an artist has a public profile and has given permission.
+- Google reviews are added by hand under Admin → Reviews: copied word for word, with the link to
+  the review on Google (required) and its date. They show “Posted on Google” with that link.
+  Nothing is fetched from Google automatically, so the site never shows a review the studio
+  hasn't checked. A review photo can only be saved when “Client agreed to show this photo” is
+  ticked (enforced in the database). Set Settings → Contact → **Google reviews link** to add
+  “Read all our reviews on Google” to the reviews page and a “Review us on Google” prompt after
+  a client leaves a review.
 
 ## Known limitations
 
@@ -178,3 +207,6 @@ npm run build                # typecheck + production build
   and new website enquiries (to the team, and a confirmation to the customer) through the
   `notify-enquiry` function, and booking status changes to the customer through `notify-booking`.
 - Payments are recorded manually (amount and method); there is no payment gateway.
+- Invoices are printed or saved as PDF from the browser and sent by hand; they aren't emailed
+  automatically. There are no credit notes or receipt vouchers for advances yet, so a
+  GST-registered studio taking advances should check with its accountant how to document them.

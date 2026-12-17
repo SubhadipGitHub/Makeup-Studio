@@ -219,23 +219,35 @@ export const promotions: CrudConfig = {
 };
 
 export const reviews: CrudConfig = {
-  table: 'reviews', title: 'Reviews', singular: 'Review', area: 'reviews', canCreate: false,
+  table: 'reviews', title: 'Reviews', singular: 'Google review', area: 'reviews',
   orderBy: [{ column: 'created_at', ascending: false }],
-  banner: <div className="notice" style={{ marginBottom: 16 }}>Reviews come from clients after a completed booking (link: <code>/review?ref=REFERENCE</code>). Only <strong>approved</strong> reviews with <strong>permission to publish</strong> appear on the site. Never add reviews on a client's behalf.</div>,
+  banner: (
+    <div className="notice" style={{ marginBottom: 16 }}>
+      Clients review a completed booking at <code>/review?ref=REFERENCE</code>. You can also add a review a client posted on Google: copy it word for word and paste its link (on Google, open the review → Share → Copy link).
+      Only <strong>approved</strong> reviews with <strong>permission to publish</strong> appear on the site, and a photo only when the client agreed to show it. Never write or edit a review on a client's behalf.
+    </div>
+  ),
+  defaults: { state: 'pending', permission_to_publish: true, photo_consent: false, rating: 5 },
   filter: { field: 'state', options: [{ value: 'pending', label: 'Pending' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }] },
   columns: [
+    { key: 'photo_url', label: '', render: (r) => (r.photo_url ? <img className="thumb" src={r.photo_url} alt="" /> : null) },
     { key: 'text', label: 'Review', render: (r) => String(r.text).slice(0, 90) },
     { key: 'display_name', label: 'Name' },
-    { key: 'rating', label: 'Rating' },
+    { key: 'rating', label: 'Rating', render: (r) => (r.rating ? '★'.repeat(r.rating) : '—') },
+    { key: 'source', label: 'From', render: (r) => (r.source === 'google' ? <Badge kind="on">Google</Badge> : <Badge>Website</Badge>) },
     { key: 'permission_to_publish', label: 'Permission' },
     { key: 'state', label: 'State', render: (r) => <Badge kind={r.state}>{r.state}</Badge> },
   ],
   fields: [
     { name: 'state', label: 'Moderation', type: 'select', required: true, options: [{ value: 'pending', label: 'Pending' }, { value: 'approved', label: 'Approved' }, { value: 'rejected', label: 'Rejected' }] },
-    { name: 'display_name', label: 'Display name', type: 'text' },
-    { name: 'text', label: 'Text', type: 'textarea' },
-    { name: 'permission_to_publish', label: 'Client gave permission to publish', type: 'bool', help: 'Set by the client. Only change if the client confirms in writing.' },
-    { name: 'photo_consent', label: 'Photo consent', type: 'bool' },
+    { name: 'display_name', label: 'Name as shown', type: 'text', required: true, help: 'As it appears on the review. First name and initial is enough.' },
+    { name: 'rating', label: 'Stars', type: 'select', options: [5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: '★'.repeat(n) })) },
+    { name: 'text', label: 'Review, word for word', type: 'textarea', required: true },
+    { name: 'source_url', label: 'Link to the review on Google', type: 'text', help: 'Needed for Google reviews. Starts https://maps.app.goo.gl/ or https://www.google.com/.' },
+    { name: 'reviewed_on', label: 'Date posted', type: 'date' },
+    { name: 'photo_url', label: 'Photo from the review', type: 'image', help: 'Only a real photo the client posted or sent, never an AI image.' },
+    { name: 'photo_consent', label: 'Client agreed to show this photo', type: 'bool', help: 'Required to keep a photo. Ask the client first if they are in it.' },
+    { name: 'permission_to_publish', label: 'Permission to publish', type: 'bool', help: 'Website reviews: set by the client. Google reviews are public, so this starts on.' },
   ],
 };
 

@@ -40,6 +40,7 @@ const SECTIONS: Section[] = [
       { name: 'threads_handle', label: 'Threads handle', type: 'text' },
       { name: 'facebook_url', label: 'Facebook (URL or handle)', type: 'text' },
       { name: 'youtube_url', label: 'YouTube URL', type: 'text' },
+      { name: 'google_reviews_url', label: 'Google reviews link', type: 'text', help: 'Your Google Business Profile reviews link (Share → Copy link, or “Ask for reviews”). Shown on the reviews page and after a client leaves a review.' },
       { name: 'location_text', label: 'Location', type: 'text' },
       { name: 'service_area', label: 'Service area', type: 'text' },
       { name: 'contact_strip_title', label: 'Contact strip heading', type: 'text' },

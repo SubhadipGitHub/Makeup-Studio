@@ -4,7 +4,8 @@ import { useSite, usePageMeta } from '../lib/site';
 import { supabase, errorText } from '../lib/supabase';
 import { formatDate, formatDateTime } from '../lib/format';
 import { Markdown } from '../lib/markdown';
-import { BOOKING_STATUS_CUSTOMER, BOOKING_STATUS_LABEL, PRIVACY_PATH, type ContentPage, type PortfolioItem, type Review } from '../lib/types';
+import { BOOKING_STATUS_CUSTOMER, BOOKING_STATUS_LABEL, PRIVACY_PATH, REVIEW_COLUMNS, type ContentPage, type PortfolioItem, type Review } from '../lib/types';
+import ReviewCard from '../components/ReviewCard';
 import { ContactButtons, Dot, Empty, FaqList, Help, Icon, Loading, Local, OwnerPortrait, PageHead, SocialLinks, Photo, type Tone } from '../components/ui';
 import EnquiryForm, { type SentState } from '../components/EnquiryForm';
 
@@ -159,26 +160,29 @@ export function Artists() {
 }
 
 export function Reviews() {
-  const { hasReviews, loading } = useSite();
+  const { hasReviews, loading, settings } = useSite();
   const [reviews, setReviews] = useState<Review[]>([]);
   usePageMeta('Reviews');
   useEffect(() => {
-    supabase.from('reviews').select('id,display_name,rating,text,photo_url,created_at').eq('state', 'approved').eq('permission_to_publish', true).order('created_at', { ascending: false })
+    supabase.from('reviews').select(REVIEW_COLUMNS).eq('state', 'approved').eq('permission_to_publish', true)
+      .order('reviewed_on', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false })
       .then(({ data }) => setReviews((data as Review[]) ?? []));
   }, []);
   if (loading) return <Loading />;
   if (!hasReviews) return <Navigate to="/" replace />;
+  const google = settings?.google_reviews_url;
   return (
     <>
-      <PageHead eyebrow="Reviews" title="Kind words" intro="Shared by clients, published with their permission." />
-      <section className="section"><div className="wrap grid two">
-        {reviews.map((r) => (
-          <blockquote key={r.id} className="card" style={{ margin: 0 }}>
-            {r.rating ? <p className="red" aria-label={`${r.rating} out of 5`}>{'★'.repeat(r.rating)}</p> : null}
-            <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontStyle: 'italic' }}>“{r.text}”</p>
-            {r.display_name && <footer className="small muted">— {r.display_name}, {formatDate(r.created_at, { month: 'long', year: 'numeric' })}</footer>}
-          </blockquote>
-        ))}
+      <PageHead eyebrow="Reviews" title="Kind words" intro="Shared by clients, here and on Google, and published with their permission." />
+      <section className="section"><div className="wrap">
+        <div className="review-grid">
+          {reviews.map((r, i) => <ReviewCard key={r.id} r={r} index={i % 4} />)}
+        </div>
+        {google && (
+          <div className="review-more">
+            <a className="btn ghost" href={google} target="_blank" rel="noopener noreferrer">Read all our reviews on Google <Icon name="external" size={16} /></a>
+          </div>
+        )}
       </div></section>
     </>
   );
@@ -209,7 +213,12 @@ export function LeaveReview() {
     <>
       <PageHead eyebrow="Thank you" title="Leave a review" intro="Reviews are read by the studio before anything is published, and only with your permission." />
       <section className="section"><div className="wrap" style={{ maxWidth: 640 }}>
-        {done ? <div className="success" role="status"><Icon name="check" /> Thank you. Your review has been received.</div> : (
+        {done ? (
+          <div className="a-form">
+            <div className="success" role="status"><Icon name="check" /> Thank you. Your review has been received.</div>
+            {settings?.google_reviews_url && <p>If you have a moment, posting it on Google too helps other brides find the studio. <a href={settings.google_reviews_url} target="_blank" rel="noopener noreferrer">Review us on Google</a></p>}
+          </div>
+        ) : (
           <form className="form" onSubmit={submit}>
             {err && <div className="error">{err}</div>}
             <div className="form-row">

@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, formatMoney, todayISO, whatsappHref } from 
 import { BOOKING_STATUS_LABEL, BOOKING_STATUSES } from '../lib/types';
 import { ASkel, Badge, Modal, type Row } from './Crud';
 import { Empty, Help, Icon } from '../components/ui';
+import { BookingInvoices } from './Invoices';
 
 /** Mirrors public.allowed_booking_transitions() in the database. */
 export const TRANSITIONS: Record<string, string[]> = {
@@ -252,6 +253,7 @@ export function BookingDetail() {
               {b.status === 'completed' && <p className="small muted" style={{ marginTop: 10 }}>Review link: {window.location.origin}/review?ref={b.reference}</p>}
             </div>
           )}
+          {!isArtistOnly && <BookingInvoices bookingId={b.id} />}
           <div className="a-panel">
             <h3 className="a-h3">Artists<Help>Assigning checks the artist's bookings and blocked dates first and lists any clash.</Help></h3>
             {assigned.length === 0 ? <p className="muted small">No artist assigned yet.</p> : assigned.map((a) => (

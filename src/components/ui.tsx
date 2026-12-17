@@ -43,6 +43,7 @@ const ICONS: Record<string, ReactNode> = {
   brush: <><path d="M18.5 3.5 10 12l2 2 8.5-8.5a1.4 1.4 0 0 0-2-2z" /><path d="M10 12c-2.5 0-4 1.5-4 4 0 1.5-1 2.5-2.5 2.5 1.2 1.3 3 2 4.5 2 2.8 0 4-2.2 4-4.5" /></>,
   bag: <><path d="M5 7.5h14l-1 13H6z" /><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5" /></>,
   box: <><path d="M12 3 20.5 7.5v9L12 21l-8.5-4.5v-9z" /><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" /></>,
+  print: <><path d="M7 8V3.5h10V8" /><rect x="3.5" y="8" width="17" height="9" rx="2" /><path d="M7 13.5h10v7H7z" /></>,
   receipt: <><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z" /><path d="M9 8h6M9 12h6" /></>,
   toggle: <><rect x="2.5" y="7" width="19" height="10" rx="5" /><circle cx="16.5" cy="12" r="3" /></>,
   shield: <><path d="M12 3 19.5 6v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z" /><path d="M9 12l2 2 4-4" /></>,

@@ -4,7 +4,7 @@ import { useSite, usePageMeta } from '../lib/site';
 import { supabase, errorText } from '../lib/supabase';
 import { formatDate, formatDateTime } from '../lib/format';
 import { Markdown } from '../lib/markdown';
-import { BOOKING_STATUS_CUSTOMER, BOOKING_STATUS_LABEL, type ContentPage, type PortfolioItem, type Review } from '../lib/types';
+import { BOOKING_STATUS_CUSTOMER, BOOKING_STATUS_LABEL, PRIVACY_PATH, type ContentPage, type PortfolioItem, type Review } from '../lib/types';
 import { ContactButtons, Dot, Empty, FaqList, Help, Icon, Loading, Local, OwnerPortrait, PageHead, SocialLinks, Photo, type Tone } from '../components/ui';
 import EnquiryForm, { type SentState } from '../components/EnquiryForm';
 
@@ -230,6 +230,7 @@ export function LeaveReview() {
               <Help label="About publishing">If you leave this unticked, only the studio reads your review.</Help>
             </div>
             <button className="btn" type="submit" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Sending…</> : 'Send review'}</button>
+            <p className="form-foot"><span>How we handle your review and details is set out in the <Link to={PRIVACY_PATH}>privacy notice</Link>.</span></p>
           </form>
         )}
       </div></section>

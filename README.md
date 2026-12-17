@@ -51,6 +51,25 @@ Triggers on every table write to `audit_log`, recording who did it, the action (
 delete, status_change, switch_change, permission_change, price_change, publish, artist_assigned)
 and the before/after rows. Logins, exports and data-deletion requests go through `log_action()`.
 
+### Privacy (DPDP Act)
+
+Migration `0013_privacy_retention.sql` and `docs/dpdp-compliance.md` cover the Digital Personal
+Data Protection Act, 2023 and the DPDP Rules, 2025. The compliance document has the findings,
+data inventory, retention schedule, request procedure, breach runbook and owner actions.
+
+- **Deleting a client:** a client's page has **Delete personal data**, which calls
+  `forget_customer()`. It erases their messages, notes, addresses, reviews, sent-email records
+  and draft invoices, then deletes the client record. Issued invoices are kept, because GST law
+  requires it.
+- **Client data download:** **Download their data** calls `customer_data_export()` and returns
+  everything held about one client as JSON. The download is logged.
+- **Retention:** `apply_retention()` runs daily at 03:17 IST through pg_cron.
+  - It clears enquiries that never became a booking after 12 months.
+  - It erases clients with no activity for 12 months and no booking or invoice in 8 years.
+  - It strips personal data from logs after one year.
+- **Forms:** the enquiry and review forms link to the privacy notice (`/info/privacy-policy`).
+  Masterclass enquiries require an "18 or older, or parent or guardian" confirmation.
+
 ## Repository layout
 
 ```

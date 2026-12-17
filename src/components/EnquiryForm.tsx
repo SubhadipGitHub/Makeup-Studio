@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase, errorText } from '../lib/supabase';
 import { useSite } from '../lib/site';
 import { digits, formatDate, todayISO } from '../lib/format';
+import { PRIVACY_PATH } from '../lib/types';
 import { AvailPill, Dot, Help, Icon, useDateCheck } from './ui';
 
 export interface PackageSummary {
@@ -50,17 +51,18 @@ export function buildWhatsAppMessage(opts: {
   return lines.join('\n');
 }
 
-type FieldKey = 'name' | 'phone' | 'email' | 'consent';
+type FieldKey = 'name' | 'phone' | 'email' | 'consent' | 'adult';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-function validate(v: { name: string; phone: string; email: string; consent: boolean }): Partial<Record<FieldKey, string>> {
+function validate(v: { name: string; phone: string; email: string; consent: boolean; adult: boolean | null }): Partial<Record<FieldKey, string>> {
   const e: Partial<Record<FieldKey, string>> = {};
   if (v.name.trim().length < 2) e.name = 'Enter your name.';
   const d = digits(v.phone).length;
   if (d < 10 || d > 15) e.phone = 'Enter a 10-digit mobile number.';
   if (v.email.trim() && !EMAIL_RE.test(v.email.trim())) e.email = 'Check the email address, or leave it blank.';
   if (!v.consent) e.consent = 'Tick this so the studio can reply to you.';
+  if (v.adult === false) e.adult = 'Tick this to confirm, or ask a parent or guardian to send the enquiry.';
   return e;
 }
 
@@ -105,6 +107,7 @@ export default function EnquiryForm(props: {
   const [time, setTime] = useState('');
   const [message, setMessage] = useState('');
   const [consent, setConsent] = useState(false);
+  const [adult, setAdult] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
@@ -114,7 +117,9 @@ export default function EnquiryForm(props: {
   useEffect(() => { if (props.initialLooks) setLooks(props.initialLooks); }, [props.initialLooks]);
   useEffect(() => { props.initialDates?.forEach((d) => { if (d) void checkDate(d); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const errors = validate({ name, phone, email, consent });
+  // Masterclass students may be under 18; the DPDP Act needs a parent's consent for a child's data.
+  const askAge = type === 'masterclass';
+  const errors = validate({ name, phone, email, consent, adult: askAge ? adult : null });
   const show = (k: FieldKey) => (touched[k] ? errors[k] ?? null : null);
   const okMark = (k: FieldKey, filled: boolean) => Boolean(touched[k] && filled && !errors[k]);
   const touch = (k: FieldKey) => () => setTouched((t) => ({ ...t, [k]: true }));
@@ -125,8 +130,8 @@ export default function EnquiryForm(props: {
     e.preventDefault();
     setErr(null);
     if (Object.keys(errors).length) {
-      setTouched({ name: true, phone: true, email: true, consent: true });
-      const first = (['name', 'phone', 'email', 'consent'] as FieldKey[]).find((k) => errors[k]);
+      setTouched({ name: true, phone: true, email: true, consent: true, adult: true });
+      const first = (['name', 'phone', 'email', 'adult', 'consent'] as FieldKey[]).find((k) => errors[k]);
       formRef.current?.querySelector<HTMLElement>(`#ef-${first}`)?.focus();
       return;
     }
@@ -279,13 +284,25 @@ export default function EnquiryForm(props: {
         <textarea id="ef-msg" className="textarea" maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={type === 'masterclass' ? 'Your experience level, what you want to learn…' : 'Your saree colour, a look you love, or an inspiration link…'} />
       </div>
 
+      {askAge && (
+        <div className={`field${show('adult') ? ' invalid' : ''}`}>
+          <div className="check-row">
+            <label className="check">
+              <input id="ef-adult" type="checkbox" checked={adult} onChange={(e) => { setAdult(e.target.checked); touch('adult')(); }} aria-invalid={Boolean(show('adult'))} />
+              <span>I am 18 or older, or I am the parent or guardian of the student and agree to this enquiry for them</span>
+            </label>
+          </div>
+          {show('adult') && <span className="field-msg"><Dot tone="bad" />{show('adult')}</span>}
+        </div>
+      )}
+
       <div className={`field${show('consent') ? ' invalid' : ''}`}>
         <div className="check-row">
           <label className="check">
             <input id="ef-consent" type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); touch('consent')(); }} aria-invalid={Boolean(show('consent'))} />
-            <span>I agree to be contacted about this enquiry</span>
+            <span>I agree to be contacted about this enquiry, as set out in the <Link to={PRIVACY_PATH} target="_blank" rel="noopener">privacy notice</Link></span>
           </label>
-          <Help label="What you are agreeing to">{owner} will contact you about this enquiry on the number or email you gave.</Help>
+          <Help label="What you are agreeing to">{owner} uses your details only to reply to this enquiry and arrange your booking. You can withdraw at any time by asking {owner} to delete your details.</Help>
         </div>
         {show('consent') && <span className="field-msg"><Dot tone="bad" />{show('consent')}</span>}
       </div>

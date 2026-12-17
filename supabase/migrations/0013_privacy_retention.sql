@@ -100,16 +100,8 @@ declare
   v_personal text[] := array['customers', 'enquiries', 'bookings', 'booking_artists', 'refunds', 'reviews',
     'invoices', 'staff', 'artists', 'availability', 'portfolio_items', 'orders'];
 begin
-  -- Enquiries that never became a booking: clear their free text after 12 months without activity.
-  update public.enquiries e set message = null, venue = null, area = null, package_summary = null, utm = null,
-    internal_notes = null, close_reason = null, preferred_time = null
-  where e.updated_at < now() - interval '12 months'
-    and not exists (select 1 from public.bookings b where b.enquiry_id = e.id)
-    and (e.message, e.venue, e.area, e.package_summary, e.utm, e.internal_notes, e.close_reason, e.preferred_time) is distinct from
-        (null::text, null::text, null::text, null::jsonb, null::jsonb, null::text, null::text, null::text);
-  get diagnostics v_enq = row_count;
-
   -- Clients with no enquiry activity for 12 months and no booking or invoice in the last 8 years.
+  -- Runs first: clearing enquiry text below touches updated_at, which would make these clients look active.
   for c in
     select cu.id from public.customers cu
     where cu.updated_at < now() - interval '12 months'
@@ -123,6 +115,15 @@ begin
     perform public.erase_customer_data(c);
     v_cust := v_cust + 1;
   end loop;
+
+  -- Enquiries that never became a booking: clear their free text after 12 months without activity.
+  update public.enquiries e set message = null, venue = null, area = null, package_summary = null, utm = null,
+    internal_notes = null, close_reason = null, preferred_time = null
+  where e.updated_at < now() - interval '12 months'
+    and not exists (select 1 from public.bookings b where b.enquiry_id = e.id)
+    and (e.message, e.venue, e.area, e.package_summary, e.utm, e.internal_notes, e.close_reason, e.preferred_time) is distinct from
+        (null::text, null::text, null::text, null::jsonb, null::jsonb, null::text, null::text, null::text);
+  get diagnostics v_enq = row_count;
 
   -- Logs: kept one year (Rule 8(3)), then stripped of personal data.
   update public.audit_log set before = null, after = null, ip = null, user_agent = null

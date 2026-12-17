@@ -140,17 +140,67 @@ $md$## আপনার জন্য আমাদের প্রতিশ্র�
 false, 'published', true, true),
 
 ('privacy-policy', 'Privacy policy',
-$md$## What we collect
-When you send an enquiry we collect your name, phone number, and anything else you choose to share: email, event dates, location, number of people, the looks you want and your message.
+$md$Madhushree's Makeup Artistry, Kolkata, decides how your personal data is used. This notice explains what we collect, why, who handles it for us, how long we keep it and how to use your rights under India's Digital Personal Data Protection Act, 2023.
 
-## Why we collect it
-We use these details only to reply to your enquiry, plan your booking and contact you about it. You agree to this when you send the form.
+## What we collect and why
 
-## Who sees it
-Your details are stored securely and are visible only to the studio team who handle your booking. We do not sell your details.
+- **When you send an enquiry:** your name, phone number, WhatsApp number, email if you give it, and how you prefer to be contacted. We use these to reply to you and arrange your booking.
+- **About your event:** dates, venue, area, number of people, the looks you want, your message and any package you build. We use these to check availability and prepare a quote.
+- **When you book:** the booking details, advance payments and refunds we record, and any notes we keep to prepare for your day. We use these to deliver the service and keep our accounts.
+- **Invoices:** your name, and your address and GSTIN if you give them. We issue these because tax law requires it.
+- **Reviews:** your rating, your words and the name you choose. We publish a review only if you tick the box to allow it, and a photo only with your separate permission.
+- **Photos of our work:** we show a photo of you only with your permission.
+- **Technical data:** your device's IP address and browser type when you send a form, and the page that brought you to us. We use these to stop spam and keep the site secure.
 
-## Your choices
-You can ask us to show you, correct or delete your details at any time. Message us on WhatsApp or call 6294976979.$md$,
+You agree to this use when you tick the consent box on our enquiry form. We do not sell your details or use them for advertising.
+
+## Who handles your data for us
+
+Your data is stored with Supabase, in its Mumbai data centre. These services process it on our behalf:
+
+- **Vercel** hosts this website.
+- **Resend** sends our emails to you, if you gave an email address.
+- **Google Fonts** supplies the website's fonts, so Google sees your IP address when a page loads.
+- **WhatsApp** carries messages when you choose to contact us there, under WhatsApp's own privacy policy.
+
+Some of these services may process data outside India. The studio team sees your details only to handle your enquiry or booking.
+
+## How long we keep it
+
+- **Enquiries that do not become a booking:** we delete your message and event details 12 months after the last contact. We delete your contact details too, unless you have a booking with us.
+- **Bookings and invoices:** we keep these for 8 years, as GST and accounting law requires, then delete them.
+- **Activity logs:** we keep these for one year, as the DPDP Rules require, then remove the personal data in them.
+- **Reviews and photos:** we keep these until you ask us to remove them.
+
+## Your rights
+
+You can ask us to:
+
+- show you the personal data we hold about you, and who we have shared it with;
+- correct, complete or update it;
+- delete it, except what the law requires us to keep, such as issued invoices;
+- withdraw your consent at any time, which is as easy as giving it. We then stop using your data, except for what we must keep by law. Anything we did before you withdrew remains lawful;
+- name someone to use these rights for you if you die or cannot act yourself.
+
+To use any of these rights, or to raise a concern, message us on WhatsApp or call 6294976979. You can also email us at the address on our Contact page. We will reply as soon as we can, and within 90 days at most.
+
+If you are not satisfied with our answer, you can complain to the Data Protection Board of India.
+
+## Children
+
+We do not knowingly collect personal data from anyone under 18 without a parent's or guardian's consent. For masterclass enquiries, students under 18 must have a parent or guardian send the enquiry.
+
+## Browser storage
+
+We do not use advertising or analytics cookies. Your browser keeps the package you are building and the link that brought you here, so you don't lose your choices. These stay on your device.
+
+## If something goes wrong
+
+If your personal data is ever exposed in a security breach, we will tell you and the Data Protection Board of India, as the law requires.
+
+## Changes
+
+If we change how we use your data, we will update this page.$md$,
 null, null, false, 'published', true, true),
 
 ('terms', 'Terms', 'To be supplied by the owner.', null, null, false, 'draft', true, true),

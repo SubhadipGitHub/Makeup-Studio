@@ -10,6 +10,7 @@ import * as R from './resources';
 import { EnquiryDetail, EnquiryList } from './Enquiries';
 import { BookingDetail, BookingList } from './Bookings';
 import Calendar from './Calendar';
+import { InvoiceDetail, InvoiceList } from './Invoices';
 import { CustomerDetail, CustomerList } from './Customers';
 import { Branding, Switches } from './Settings';
 import Users from './Users';
@@ -29,6 +30,7 @@ function useNav(): NavGroup[] {
       { to: '/admin/bookings', label: 'Bookings', area: 'bookings', icon: 'bookmark', min: 1 },
       { to: '/admin/calendar', label: 'Calendar', area: 'availability', icon: 'calendar', min: 1 },
       { to: '/admin/customers', label: 'Clients', area: 'customers', icon: 'users', min: 2 },
+      { to: '/admin/invoices', label: 'Invoices', area: 'invoices', icon: 'receipt', min: 2 },
     ] },
     { title: 'Catalogue', items: [
       { to: '/admin/services', label: 'Services', area: 'services', icon: 'sparkle' },
@@ -310,6 +312,8 @@ function AdminRoutes() {
           <Route path="calendar" element={<Gate area="availability" min={1}><Calendar /></Gate>} />
           <Route path="customers" element={<Gate area="customers"><CustomerList /></Gate>} />
           <Route path="customers/:id" element={<Gate area="customers"><CustomerDetail /></Gate>} />
+          <Route path="invoices" element={<Gate area="invoices"><InvoiceList /></Gate>} />
+          <Route path="invoices/:id" element={<Gate area="invoices"><InvoiceDetail /></Gate>} />
           <Route path="services" element={<Gate area="services"><Crud config={R.services} /></Gate>} />
           <Route path="add-ons" element={<Gate area="services"><Crud config={R.addOns} /></Gate>} />
           <Route path="templates" element={<Gate area="packages"><Crud config={R.templates} /></Gate>} />

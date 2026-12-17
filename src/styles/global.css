@@ -1026,10 +1026,11 @@ table.t tr.st-new td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
 @media print {
   @page { size: A4; margin: 12mm; }
   body:has(.inv-doc) { background: #fff !important; }
-  .admin:has(.inv-stage) .a-side, .admin:has(.inv-stage) .a-topbar, .admin:has(.inv-stage) .a-bottom, .inv-noprint { display: none !important; }
-  .admin:has(.inv-stage) { display: block !important; min-height: 0 !important; }
-  .admin:has(.inv-stage) .a-main { padding: 0 !important; }
-  .admin:has(.inv-stage) .a-page { animation: none !important; }
-  .inv-stage { overflow: visible; padding: 0; }
+  .admin:has(.inv-doc) .a-side, .admin:has(.inv-doc) .a-topbar, .admin:has(.inv-doc) .a-bottom, .inv-noprint { display: none !important; }
+  .admin:has(.inv-doc) { display: block !important; min-height: 0 !important; }
+  .admin:has(.inv-doc) .a-main { padding: 0 !important; }
+  .admin:has(.inv-doc) .a-page { animation: none !important; }
+  .inv-stage, .inv-preview { overflow: visible; padding: 0; position: static; }
+  .inv-edit { display: block; }
   .inv-doc { box-shadow: none; border-radius: 0; padding: 0; max-width: none; min-width: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

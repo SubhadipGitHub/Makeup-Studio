@@ -431,21 +431,22 @@ export function InvoiceDetail() {
 
   return (
     <div>
-      <div className="a-top">
+      <div className="a-top inv-noprint">
         <Link to="/admin/invoices" className="a-back" aria-label="Back to invoices"><Icon name="chevL" size={18} /></Link>
         <h1>{isNew ? 'New invoice' : 'Draft invoice'}</h1>
         {draft.reference && <span className="muted">for {draft.reference}</span>}
         <span className="spacer" />
         <button className="btn ghost small" onClick={() => void remove()}>{isNew ? 'Discard' : 'Delete draft'}</button>
+        <button className="btn ghost small" onClick={() => window.print()} title="Prints the preview, marked DRAFT"><Icon name="print" size={16} />Print draft</button>
         <button className="btn ghost small" disabled={busy} onClick={() => void save()}>Save draft</button>
         <button className="btn small" disabled={busy} onClick={() => setIssuing(true)}>Issue invoice</button>
       </div>
-      {err && <div className="error">{err}</div>}
-      {msg && <div className="success" key={msg}><Icon name="check" size={18} />{msg}</div>}
-      {!s.address && can('invoices', 4) && <div className="notice" style={{ marginBottom: 16 }}>Add the business address under <Link to="/admin/invoices">Invoice details</Link> so it prints on invoices.</div>}
+      {err && <div className="error inv-noprint">{err}</div>}
+      {msg && <div className="success inv-noprint" key={msg}><Icon name="check" size={18} />{msg}</div>}
+      {!s.address && can('invoices', 4) && <div className="notice inv-noprint" style={{ marginBottom: 16 }}>Add the business address under <Link to="/admin/invoices">Invoice details</Link> so it prints on invoices.</div>}
 
       <div className="inv-edit">
-        <div>
+        <div className="inv-noprint">
           <div className="a-panel">
             <h3 className="a-h3">GST<Help>Charge GST only when the business is registered. Without GST the document is titled {s.gst_registered ? '“Bill of Supply”, for supplies that are exempt' : '“Invoice”'}.</Help></h3>
             <div className="seg" role="radiogroup" aria-label="GST">

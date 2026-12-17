@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, errorText } from '../lib/supabase';
 import { useSite } from '../lib/site';
-import { formatDate, todayISO } from '../lib/format';
+import { digits, formatDate, todayISO } from '../lib/format';
+import { AvailPill, Dot, Help, Icon, useDateCheck } from './ui';
 
 export interface PackageSummary {
   template?: string | null;
@@ -49,10 +50,36 @@ export function buildWhatsAppMessage(opts: {
   return lines.join('\n');
 }
 
+type FieldKey = 'name' | 'phone' | 'email' | 'consent';
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+function validate(v: { name: string; phone: string; email: string; consent: boolean }): Partial<Record<FieldKey, string>> {
+  const e: Partial<Record<FieldKey, string>> = {};
+  if (v.name.trim().length < 2) e.name = 'Enter your name.';
+  const d = digits(v.phone).length;
+  if (d < 10 || d > 15) e.phone = 'Enter a 10-digit mobile number.';
+  if (v.email.trim() && !EMAIL_RE.test(v.email.trim())) e.email = 'Check the email address, or leave it blank.';
+  if (!v.consent) e.consent = 'Tick this so the studio can reply to you.';
+  return e;
+}
+
+/** A labelled input with a help bubble, a green tick once valid and a message once invalid. */
+function Field({ id, label, help, error, ok, children }: { id: string; label: string; help?: ReactNode; error?: string | null; ok?: boolean; children: ReactNode }) {
+  return (
+    <div className={`field${error ? ' invalid' : ''}`}>
+      <div className="label-row"><label htmlFor={id}>{label}</label>{help && <Help label={`About ${label.toLowerCase()}`}>{help}</Help>}</div>
+      <span className="input-wrap">{children}{ok && <span className="field-ok" aria-hidden="true"><Icon name="check" size={13} /></span>}</span>
+      {error && <span className="field-msg" id={`${id}-err`}><Dot tone="bad" />{error}</span>}
+    </div>
+  );
+}
+
 export default function EnquiryForm(props: {
   type?: 'booking' | 'masterclass' | 'package';
   source?: 'form' | 'builder';
   initialLooks?: string[];
+  initialDates?: string[];
   pkg?: PackageSummary | null;
   savedToken?: string | null;
   submitLabel?: string;
@@ -61,13 +88,14 @@ export default function EnquiryForm(props: {
   const type = props.type ?? 'booking';
   const { looks: lookCats, settings, switches, whatsapp } = useSite();
   const nav = useNavigate();
+  const formRef = useRef<HTMLFormElement>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [waSame, setWaSame] = useState(true);
   const [wa, setWa] = useState('');
   const [email, setEmail] = useState('');
   const [contactPref, setContactPref] = useState('WhatsApp');
-  const [dates, setDates] = useState<string[]>(['']);
+  const [dates, setDates] = useState<string[]>(props.initialDates?.length ? props.initialDates : ['']);
   const [flexible, setFlexible] = useState(false);
   const [looks, setLooks] = useState<string[]>(props.initialLooks ?? []);
   const [venue, setVenue] = useState('');
@@ -79,22 +107,29 @@ export default function EnquiryForm(props: {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [availability, setAvailability] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+  const { states: availability, check: checkDate } = useDateCheck();
+  const owner = settings?.owner_display_name ?? 'the studio';
 
   useEffect(() => { if (props.initialLooks) setLooks(props.initialLooks); }, [props.initialLooks]);
+  useEffect(() => { props.initialDates?.forEach((d) => { if (d) void checkDate(d); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const checkDate = async (d: string) => {
-    if (!d) return;
-    const { data } = await supabase.rpc('check_date', { p_date: d });
-    if (typeof data === 'string') setAvailability((a) => ({ ...a, [d]: data }));
-  };
+  const errors = validate({ name, phone, email, consent });
+  const show = (k: FieldKey) => (touched[k] ? errors[k] ?? null : null);
+  const okMark = (k: FieldKey, filled: boolean) => Boolean(touched[k] && filled && !errors[k]);
+  const touch = (k: FieldKey) => () => setTouched((t) => ({ ...t, [k]: true }));
 
   const toggleLook = (l: string) => setLooks((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : [...cur, l]));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr(null);
-    if (!consent) { setErr('Please agree to be contacted about this enquiry.'); return; }
+    if (Object.keys(errors).length) {
+      setTouched({ name: true, phone: true, email: true, consent: true });
+      const first = (['name', 'phone', 'email', 'consent'] as FieldKey[]).find((k) => errors[k]);
+      formRef.current?.querySelector<HTMLElement>(`#ef-${first}`)?.focus();
+      return;
+    }
     setBusy(true);
     // On phones, open WhatsApp in the same gesture so the browser doesn't block it.
     const autoOpen = !switches.online_booking_confirmation && isMobileDevice();
@@ -129,20 +164,23 @@ export default function EnquiryForm(props: {
   };
 
   const showEventFields = type !== 'masterclass';
+  const label = props.submitLabel ?? (switches.online_booking_confirmation ? 'Send enquiry' : 'Send enquiry on WhatsApp');
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
+    <form className="form" onSubmit={submit} noValidate ref={formRef}>
       {err && <div className="error" role="alert">{err}</div>}
 
       <div className="form-row">
-        <div className="field">
-          <label htmlFor="ef-name">Your name *</label>
-          <input id="ef-name" className="input" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="ef-phone">Phone *</label>
-          <input id="ef-phone" className="input" required type="tel" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </div>
+        <Field id="ef-name" label="Your name" error={show('name')} ok={okMark('name', Boolean(name))}>
+          <input id="ef-name" className="input" required autoComplete="name" value={name} aria-invalid={Boolean(show('name'))}
+            aria-describedby={show('name') ? 'ef-name-err' : undefined} onChange={(e) => setName(e.target.value)} onBlur={touch('name')} />
+        </Field>
+        <Field id="ef-phone" label="Phone" error={show('phone')} ok={okMark('phone', Boolean(phone))}
+          help={<>Used to reply to this enquiry on WhatsApp or by phone.</>}>
+          <input id="ef-phone" className="input" required type="tel" inputMode="tel" autoComplete="tel" placeholder="10-digit mobile" value={phone}
+            aria-invalid={Boolean(show('phone'))} aria-describedby={show('phone') ? 'ef-phone-err' : undefined}
+            onChange={(e) => setPhone(e.target.value)} onBlur={touch('phone')} />
+        </Field>
       </div>
       <label className="check"><input type="checkbox" checked={waSame} onChange={(e) => setWaSame(e.target.checked)} /> My WhatsApp number is the same</label>
       {!waSame && (
@@ -152,10 +190,10 @@ export default function EnquiryForm(props: {
         </div>
       )}
       <div className="form-row">
-        <div className="field">
-          <label htmlFor="ef-email">Email (optional)</label>
-          <input id="ef-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
+        <Field id="ef-email" label="Email (optional)" error={show('email')} ok={okMark('email', Boolean(email.trim()))}>
+          <input id="ef-email" className="input" type="email" autoComplete="email" value={email} aria-invalid={Boolean(show('email'))}
+            aria-describedby={show('email') ? 'ef-email-err' : undefined} onChange={(e) => setEmail(e.target.value)} onBlur={touch('email')} />
+        </Field>
         <div className="field">
           <label htmlFor="ef-pref">Preferred contact</label>
           <select id="ef-pref" className="select" value={contactPref} onChange={(e) => setContactPref(e.target.value)}>
@@ -167,19 +205,24 @@ export default function EnquiryForm(props: {
       {showEventFields && (
         <>
           <div className="field">
-            <span className="label">Event date(s)</span>
+            <div className="label-row">
+              <span className="label">Event date(s)</span>
+              <Help label="About event dates">Add each day you need makeup, such as the wedding and the reception. Each date is checked against the studio calendar as you pick it.</Help>
+            </div>
             {dates.map((d, i) => (
-              <div key={i} className="row" style={{ flexWrap: 'nowrap' }}>
-                <input aria-label={`Event date ${i + 1}`} className="input" type="date" min={todayISO()} value={d}
-                  onChange={(e) => { const v = e.target.value; setDates((cur) => cur.map((x, j) => (j === i ? v : x))); void checkDate(v); }} />
-                {dates.length > 1 && <button type="button" className="btn ghost small" onClick={() => setDates((cur) => cur.filter((_, j) => j !== i))}>Remove</button>}
+              <div key={i} className="date-line">
+                <div className="row" style={{ flexWrap: 'nowrap' }}>
+                  <input aria-label={`Event date ${i + 1}`} className="input" type="date" min={todayISO()} value={d}
+                    onChange={(e) => { const v = e.target.value; setDates((cur) => cur.map((x, j) => (j === i ? v : x))); void checkDate(v); }} />
+                  {dates.length > 1 && <button type="button" className="icon-btn" aria-label={`Remove date ${i + 1}`} onClick={() => setDates((cur) => cur.filter((_, j) => j !== i))}><Icon name="close" size={16} /></button>}
+                </div>
+                {d && availability[d] && <AvailPill state={availability[d]} prefix={dates.filter(Boolean).length > 1 ? `${formatDate(d, { day: 'numeric', month: 'short' })}:` : undefined} />}
               </div>
             ))}
-            {dates.filter(Boolean).map((d) => availability[d] && (
-              <span key={d} className="hint">{formatDate(d)}: {availability[d] === 'looks_available' ? 'This date looks available — we will confirm.' : availability[d] === 'past' ? 'This date has passed.' : 'Please ask — we will check this date for you.'}</span>
-            ))}
-            {dates.length < 6 && <button type="button" className="link-arrow" style={{ background: 'none', border: 0, padding: 0, justifySelf: 'start', cursor: 'pointer' }} onClick={() => setDates((cur) => [...cur, ''])}>Add another date</button>}
-            <label className="check"><input type="checkbox" checked={flexible} onChange={(e) => setFlexible(e.target.checked)} /> My date is flexible</label>
+            <div className="row" style={{ justifyContent: 'space-between' }}>
+              {dates.length < 6 && <button type="button" className="link-arrow" onClick={() => setDates((cur) => [...cur, ''])}><Icon name="plus" size={16} /> Add another date</button>}
+              <label className="check"><input type="checkbox" checked={flexible} onChange={(e) => setFlexible(e.target.checked)} /> My date is flexible</label>
+            </div>
           </div>
 
           {lookCats.length > 0 && (
@@ -207,15 +250,20 @@ export default function EnquiryForm(props: {
           </div>
           <div className="form-row">
             <div className="field">
-              <label htmlFor="ef-visit">Studio or home visit</label>
+              <div className="label-row">
+                <label htmlFor="ef-visit">Studio or home visit</label>
+                {settings?.service_area && <Help label="About the service area">We currently cover {settings.service_area}.</Help>}
+              </div>
               <select id="ef-visit" className="select" value={visit} onChange={(e) => setVisit(e.target.value)}>
                 <option value="">Choose…</option>
                 {VISIT_TYPES.map((v) => <option key={v}>{v}</option>)}
               </select>
-              {settings?.service_area ? <span className="hint">We currently cover {settings.service_area}.</span> : null}
             </div>
             <div className="field">
-              <label htmlFor="ef-people">Number of people</label>
+              <div className="label-row">
+                <label htmlFor="ef-people">Number of people</label>
+                <Help label="About number of people">Everyone who needs makeup or draping that day, including the bride.</Help>
+              </div>
               <input id="ef-people" className="input" type="number" min={1} max={50} inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value)} />
             </div>
           </div>
@@ -227,19 +275,28 @@ export default function EnquiryForm(props: {
       )}
 
       <div className="field">
-        <label htmlFor="ef-msg">{type === 'masterclass' ? 'Tell us about yourself (optional)' : 'Message / inspiration (optional)'}</label>
-        <textarea id="ef-msg" className="textarea" maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={type === 'masterclass' ? 'Your experience level, what you want to learn…' : 'Tell us about your look, your saree colour, or paste an inspiration link…'} />
+        <label htmlFor="ef-msg">{type === 'masterclass' ? 'Tell us about yourself (optional)' : 'Message or inspiration (optional)'}</label>
+        <textarea id="ef-msg" className="textarea" maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={type === 'masterclass' ? 'Your experience level, what you want to learn…' : 'Your saree colour, a look you love, or an inspiration link…'} />
       </div>
 
-      <label className="check">
-        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
-        <span>I agree to be contacted about this enquiry. *</span>
-      </label>
+      <div className={`field${show('consent') ? ' invalid' : ''}`}>
+        <div className="check-row">
+          <label className="check">
+            <input id="ef-consent" type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); touch('consent')(); }} aria-invalid={Boolean(show('consent'))} />
+            <span>I agree to be contacted about this enquiry</span>
+          </label>
+          <Help label="What you are agreeing to">{owner} will contact you about this enquiry on the number or email you gave.</Help>
+        </div>
+        {show('consent') && <span className="field-msg"><Dot tone="bad" />{show('consent')}</span>}
+      </div>
 
-      <button className="btn block" type="submit" disabled={busy}>{busy ? 'Sending…' : (props.submitLabel ?? (switches.online_booking_confirmation ? 'Send enquiry' : 'Send enquiry on WhatsApp'))}</button>
-      {!switches.online_booking_confirmation && (
-        <p className="small muted">Your enquiry is saved with a reference number and sent to {settings?.owner_display_name ?? 'the studio'} on WhatsApp. Nothing is booked or paid until you confirm together.</p>
-      )}
+      <button className="btn block" type="submit" disabled={busy} aria-busy={busy}>
+        {busy ? <><span className="spin" aria-hidden="true" /> Sending…</> : <>{!switches.online_booking_confirmation && <Icon name="chat" />}{label}</>}
+      </button>
+      <p className="form-foot">
+        <span>Nothing is booked or paid until you confirm with {owner}.</span>
+        {!switches.online_booking_confirmation && <Help label="What happens when you send">Your enquiry is saved with a reference number, then WhatsApp opens with your details ready to send to {owner}.</Help>}
+      </p>
     </form>
   );
 }

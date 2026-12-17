@@ -1,11 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useSite, usePageMeta } from '../lib/site';
 import { supabase, errorText } from '../lib/supabase';
 import { formatDate, formatDateTime } from '../lib/format';
 import { Markdown } from '../lib/markdown';
 import { BOOKING_STATUS_CUSTOMER, BOOKING_STATUS_LABEL, type ContentPage, type PortfolioItem, type Review } from '../lib/types';
-import { ContactButtons, FaqList, Loading, Local, PageHead, Photo } from '../components/ui';
+import { ContactButtons, Dot, Empty, FaqList, Help, Icon, Loading, Local, PageHead, Photo, type Tone } from '../components/ui';
 import EnquiryForm, { type SentState } from '../components/EnquiryForm';
 
 function usePage(slug: string) {
@@ -47,19 +47,19 @@ export function Portfolio({ kind = 'portfolio' }: { kind?: 'portfolio' | 'behind
         intro={isBts ? 'The getting-ready hours: styling, draping and the final details.' : 'Real brides and clients, shared with their permission.'}>
         {!isBts && looks.length > 0 && (
           <div className="chips" role="group" aria-label="Filter by look">
-            <button className={`chip ${!look ? 'on' : ''}`} onClick={() => setParams({})}>All</button>
-            {looks.map((l) => <button key={l.id} className={`chip ${look?.id === l.id ? 'on' : ''}`} onClick={() => setParams({ look: l.slug })}>{l.name}</button>)}
+            <button className={`chip ${!look ? 'on' : ''}`} aria-pressed={!look} onClick={() => setParams({})}>All</button>
+            {looks.map((l) => <button key={l.id} className={`chip ${look?.id === l.id ? 'on' : ''}`} aria-pressed={look?.id === l.id} onClick={() => setParams({ look: l.slug })}>{l.name}</button>)}
           </div>
         )}
       </PageHead>
-      <section className="section">
+      <section className="section tight">
         <div className="wrap">
           {items === null ? <Loading /> : items.length === 0 ? (
-            <div className="empty">Photos are being added. Meanwhile, see the latest work on Instagram or <Link className="link" to="/book">send an enquiry</Link>.</div>
+            <Empty>Photos are being added. <Link className="link" to="/book">Send an enquiry</Link> to see recent work.</Empty>
           ) : (
             <div className="masonry">
-              {items.map((p) => (
-                <figure key={p.id}>
+              {items.map((p, i) => (
+                <figure key={p.id} className="reveal" style={{ '--d': i % 6 } as CSSProperties}>
                   <img src={p.image_url} alt={p.alt_text ?? p.caption ?? ''} loading="lazy" />
                   {(p.caption || p.look_category_id) && (
                     <figcaption>
@@ -86,15 +86,15 @@ export function About() {
     <>
       <section className="section">
         <div className="wrap split">
-          <Photo src={settings.portrait_image_url} alt={`Portrait of ${settings.owner_display_name}`} ratio="ratio-tall" />
-          <div>
+          <div className="artist-photo"><Photo src={settings.portrait_image_url} alt={`Portrait of ${settings.owner_display_name}`} ratio="ratio-tall" className="arch" /></div>
+          <div className="rise">
             <div className="eyebrow">About the artist</div>
             <h1>{page?.title ?? settings.owner_display_name}</h1>
             <Local text={page?.title_local} />
             {page ? <Markdown source={page.body} /> : settings.intro_text && <p>{settings.intro_text}</p>}
             {page && <LocalBody page={page} />}
             <div className="row" style={{ marginTop: 24 }}>
-              <Link className="btn" to="/book">{settings.booking_cta_label}</Link>
+              <Link className="btn" to="/book">{settings.booking_cta_label} <Icon name="arrow" /></Link>
               {hasArtists && <Link className="btn ghost" to="/artists">Our artists</Link>}
             </div>
           </div>
@@ -117,7 +117,7 @@ export function Masterclass() {
             {page ? <Markdown source={page.body} /> : <p>Send a masterclass enquiry and we will share the details.</p>}
             {page && <LocalBody page={page} />}
             <dl className="kv" style={{ marginTop: 24 }}>
-              <dt>Dates</dt><dd>On enquiry</dd>
+              <dt>Dates</dt><dd className="row" style={{ gap: 2 }}>On enquiry <Help label="About masterclass dates">Dates and fees are shared when you send a masterclass enquiry.</Help></dd>
               <dt>Fees</dt><dd>On enquiry</dd>
             </dl>
             <div style={{ marginTop: 24 }}><ContactButtons message={`Hi ${settings?.owner_display_name ?? ''}! I'm interested in the masterclass.`} /></div>
@@ -193,10 +193,13 @@ export function LeaveReview() {
   const [permission, setPermission] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { settings } = useSite();
   usePageMeta('Leave a review');
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setErr(null);
+    e.preventDefault(); setErr(null); setBusy(true);
     const { data, error } = await supabase.rpc('submit_review', { p_reference: ref, p_phone: phone, p_name: name, p_rating: rating, p_text: text, p_permission: permission, p_photo_consent: false });
+    setBusy(false);
     if (error) setErr(errorText(error));
     else if (data === false) setErr('We could not find a completed booking with this reference and phone number.');
     else setDone(true);
@@ -205,20 +208,27 @@ export function LeaveReview() {
     <>
       <PageHead eyebrow="Thank you" title="Leave a review" intro="Reviews are read by the studio before anything is published, and only with your permission." />
       <section className="section"><div className="wrap" style={{ maxWidth: 640 }}>
-        {done ? <div className="success">Thank you — your review has been received.</div> : (
+        {done ? <div className="success" role="status"><Icon name="check" /> Thank you. Your review has been received.</div> : (
           <form className="form" onSubmit={submit}>
             {err && <div className="error">{err}</div>}
             <div className="form-row">
-              <div className="field"><label htmlFor="r-ref">Booking reference</label><input id="r-ref" className="input" required value={ref} onChange={(e) => setRef(e.target.value)} /></div>
+              <div className="field"><div className="label-row"><label htmlFor="r-ref">Booking reference</label><Help label="Where to find your reference">It starts with {settings?.reference_prefix ?? 'the studio code'} and was shared with your booking on WhatsApp.</Help></div><input id="r-ref" className="input" required value={ref} onChange={(e) => setRef(e.target.value)} /></div>
               <div className="field"><label htmlFor="r-ph">Phone used for booking</label><input id="r-ph" className="input" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
             </div>
             <div className="field"><label htmlFor="r-name">Name to show</label><input id="r-name" className="input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-            <div className="field"><label htmlFor="r-rating">Rating</label>
-              <select id="r-rating" className="select" value={rating} onChange={(e) => setRating(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} / 5</option>)}</select>
+            <div className="field"><span className="label">Rating</span>
+              <div className="stars" role="radiogroup" aria-label="Rating">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} out of 5`} className={n <= rating ? 'on' : ''} onClick={() => setRating(n)}>★</button>
+                ))}
+              </div>
             </div>
             <div className="field"><label htmlFor="r-text">Your review</label><textarea id="r-text" className="textarea" required minLength={5} value={text} onChange={(e) => setText(e.target.value)} /></div>
-            <label className="check"><input type="checkbox" checked={permission} onChange={(e) => setPermission(e.target.checked)} /> You may publish my review on the website.</label>
-            <button className="btn" type="submit">Send review</button>
+            <div className="check-row">
+              <label className="check"><input type="checkbox" checked={permission} onChange={(e) => setPermission(e.target.checked)} /> You may publish my review on the website</label>
+              <Help label="About publishing">If you leave this unticked, only the studio reads your review.</Help>
+            </div>
+            <button className="btn" type="submit" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Sending…</> : 'Send review'}</button>
           </form>
         )}
       </div></section>
@@ -249,24 +259,22 @@ export function Book() {
   usePageMeta('Book your date');
   const lookParam = params.get('look');
   const initial = lookParam ? [looks.find((l) => l.slug === lookParam)?.name ?? lookParam] : undefined;
+  const dateParam = params.get('date');
+  const initialDates = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? [dateParam] : undefined;
   if (!settings) return <Loading />;
   return (
     <>
-      <PageHead eyebrow={settings.contact_strip_title} title={settings.booking_cta_label} intro={`Call, WhatsApp, or send your details below and ${settings.owner_display_name} will reach out.`}>
-        <div className="row">
-          {settings.phone_primary && <a className="btn" href={`tel:${settings.phone_primary.replace(/\D/g, '')}`}>Call {settings.phone_primary}</a>}
-          <ContactButtons message="Hi! I would like to enquire about a booking." />
-        </div>
+      <PageHead eyebrow={settings.contact_strip_title} title={settings.booking_cta_label} intro={`Send your details and ${settings.owner_display_name} will reach out. No account needed.`}>
+        <ContactButtons message="Hi! I would like to enquire about a booking." />
       </PageHead>
-      <section className="section">
-        <div className="wrap split" style={{ alignItems: 'start' }}>
-          <div>
-            <h2>Booking enquiry</h2>
-            <p className="muted">No registration needed. Your enquiry is saved with a reference number.</p>
+      <section className="section tight">
+        <div className="wrap book-grid">
+          <div className="card form-card"><EnquiryForm initialLooks={initial} initialDates={initialDates} /></div>
+          <aside className="book-side">
+            <h3>Questions</h3>
             <FaqList topic="booking" />
             <p className="small" style={{ marginTop: 18 }}><Link className="link" to="/info/cancellation-policy">Cancellation policy</Link></p>
-          </div>
-          <div className="card"><EnquiryForm initialLooks={initial} /></div>
+          </aside>
         </div>
       </section>
     </>
@@ -278,41 +286,60 @@ export function Sent() {
   const state = loc.state as SentState | null;
   const { settings, whatsapp, tel } = useSite();
   const [copied, setCopied] = useState(false);
+  const [refCopied, setRefCopied] = useState(false);
   usePageMeta('Enquiry sent');
   if (!state) return <Navigate to="/book" replace />;
   const wa = whatsapp(state.message);
   const copy = async () => { try { await navigator.clipboard.writeText(state.message); setCopied(true); } catch { setCopied(false); } };
+  const copyRef = async () => { try { await navigator.clipboard.writeText(state.reference); setRefCopied(true); setTimeout(() => setRefCopied(false), 1800); } catch { /* ignore */ } };
   return (
     <section className="section">
-      <div className="wrap" style={{ maxWidth: 760 }}>
-        <div className="eyebrow">Thank you</div>
+      <div className="wrap rise" style={{ maxWidth: 720 }}>
+        <svg className="done-mark" viewBox="0 0 74 74" aria-hidden="true"><circle cx="37" cy="37" r="34" /><path d="M23 38l10 10 18-21" /></svg>
         {state.tracking ? (
           <>
             <h1>Your enquiry is received</h1>
-            <p style={{ fontSize: '1.1rem' }}>Your reference is <strong>{state.reference}</strong>. The studio will review your enquiry and update its status. Nothing is confirmed automatically.</p>
-            <div className="row"><Link className="btn" to={`/track?ref=${encodeURIComponent(state.reference)}`}>Check status</Link>{wa && <a className="btn ghost" href={wa} target="_blank" rel="noopener noreferrer">Follow up on WhatsApp</a>}</div>
+            <p className="lede">The studio will review it and update its status. Nothing is confirmed automatically.</p>
           </>
         ) : (
           <>
             <h1>Sent to {settings?.owner_display_name}</h1>
-            <p style={{ fontSize: '1.1rem' }}>{settings?.enquiry_ack_message}</p>
-            <p>Your reference: <strong>{state.reference}</strong></p>
-            <div className="notice" style={{ margin: '18px 0' }}>If WhatsApp didn't open, tap <strong>Send on WhatsApp</strong> below and press send — or copy the summary.</div>
+            <p className="lede">{settings?.enquiry_ack_message}</p>
+          </>
+        )}
+        <div className="row" style={{ margin: '8px 0 26px' }}>
+          <span className="ref-chip">
+            <span><span className="small muted" style={{ fontWeight: 400, letterSpacing: 0 }}>Reference </span>{state.reference}</span>
+            <button type="button" onClick={copyRef} aria-label="Copy reference">{refCopied ? <Icon name="check" size={16} /> : <Icon name="copy" size={16} />}</button>
+          </span>
+          <Help label="About your reference">Keep this reference. Quote it on WhatsApp or by phone so the studio can find your enquiry quickly.</Help>
+        </div>
+        {state.tracking ? (
+          <div className="row"><Link className="btn" to={`/track?ref=${encodeURIComponent(state.reference)}`}>Check status <Icon name="arrow" /></Link>{wa && <a className="btn ghost" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="chat" /> Follow up on WhatsApp</a>}</div>
+        ) : (
+          <>
+            <div className="notice" style={{ marginBottom: 16 }}>If WhatsApp didn't open, tap <strong>Send on WhatsApp</strong> and press send.</div>
             <div className="row">
-              {wa && <a className="btn" href={wa} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>}
-              <button className="btn ghost" onClick={copy}>{copied ? 'Copied' : 'Copy summary'}</button>
-              {tel && <a className="btn ghost" href={tel}>Call</a>}
+              {wa && <a className="btn" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="chat" /> Send on WhatsApp</a>}
+              <button className="btn ghost" onClick={copy}>{copied ? <><Icon name="check" /> Copied</> : <><Icon name="copy" /> Copy summary</>}</button>
+              {tel && <a className="btn ghost" href={tel}><Icon name="phone" /> Call</a>}
             </div>
           </>
         )}
-        <h3 style={{ marginTop: 36 }}>Your summary</h3>
-        <pre className="card" style={{ whiteSpace: 'pre-wrap', fontFamily: 'var(--font-body)', fontSize: '.92rem' }}>{state.message}</pre>
-        <h3 style={{ marginTop: 28 }}>What happens next</h3>
-        <ol className="muted">
-          <li>{settings?.owner_display_name} checks the date and replies on WhatsApp or by phone.</li>
-          <li>You receive a quote and details.</li>
-          <li>Your date is confirmed with an advance.</li>
-        </ol>
+        <div className="grid two" style={{ marginTop: 40, alignItems: 'start' }}>
+          <div>
+            <h3>What happens next</h3>
+            <ol className="steps">
+              <li className="now"><span>{settings?.owner_display_name} checks your date and replies.</span></li>
+              <li><span>You receive a quote and details.</span></li>
+              <li><span>Your date is confirmed with an advance.</span></li>
+            </ol>
+          </div>
+          <details className="faq-lite">
+            <summary>Your summary <Icon name="plus" size={16} /></summary>
+            <pre className="card summary-box">{state.message}</pre>
+          </details>
+        </div>
       </div>
     </section>
   );
@@ -324,8 +351,13 @@ interface TrackResult {
   history: { status: string; at: string; new_date: string | null }[];
 }
 
+const STATUS_TONE: Record<string, Tone> = {
+  enquiry: 'busy', approved: 'warn', rescheduled: 'warn', confirmed: 'ok', artist_assigned: 'ok', deposit_received: 'ok', completed: 'brand', cancelled: 'bad', closed: 'idle',
+};
+
 export function Track() {
-  const { switches, loading } = useSite();
+  const { switches, loading, settings } = useSite();
+  const [busy, setBusy] = useState(false);
   const [params] = useSearchParams();
   const [ref, setRef] = useState(params.get('ref') ?? '');
   const [phone, setPhone] = useState('');
@@ -335,8 +367,9 @@ export function Track() {
   if (loading) return <Loading />;
   if (!switches.online_booking_confirmation) return <Navigate to="/book" replace />;
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setErr(null);
+    e.preventDefault(); setErr(null); setBusy(true);
     const { data, error } = await supabase.rpc('track_enquiry', { p_reference: ref, p_phone: phone });
+    setBusy(false);
     if (error) { setErr(errorText(error)); return; }
     setRes((data as TrackResult) ?? null);
   };
@@ -348,22 +381,22 @@ export function Track() {
         <form className="form" onSubmit={submit}>
           {err && <div className="error">{err}</div>}
           <div className="form-row">
-            <div className="field"><label htmlFor="t-ref">Reference</label><input id="t-ref" className="input" required value={ref} onChange={(e) => setRef(e.target.value)} /></div>
+            <div className="field"><div className="label-row"><label htmlFor="t-ref">Reference</label><Help label="Where to find your reference">It starts with {settings?.reference_prefix ?? 'the studio code'} and was shown when you sent your enquiry.</Help></div><input id="t-ref" className="input" required value={ref} onChange={(e) => setRef(e.target.value)} /></div>
             <div className="field"><label htmlFor="t-ph">Phone</label><input id="t-ph" className="input" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
           </div>
-          <button className="btn" type="submit">Check status</button>
+          <button className="btn" type="submit" disabled={busy}>{busy ? <><span className="spin" aria-hidden="true" /> Checking…</> : 'Check status'}</button>
         </form>
-        {res === null && <div className="error" style={{ marginTop: 20 }}>We couldn't find an enquiry with these details.</div>}
+        {res === null && <div className="error" style={{ marginTop: 20 }}>No enquiry matches this reference and phone number. Check both and try again.</div>}
         {res && (
           <div className="card" style={{ marginTop: 24 }}>
             <p className="eyebrow">{res.reference}</p>
-            <h2>{current === 'closed' ? 'This enquiry is closed' : BOOKING_STATUS_CUSTOMER[current] ?? BOOKING_STATUS_LABEL[current]}</h2>
+            <h2 className="status-head"><Dot tone={STATUS_TONE[current] ?? 'busy'} pulse={current !== 'completed' && current !== 'cancelled' && current !== 'closed'} />{current === 'closed' ? 'This enquiry is closed' : BOOKING_STATUS_CUSTOMER[current] ?? BOOKING_STATUS_LABEL[current]}</h2>
             {res.event_date && <p>Event date: <strong>{formatDate(res.event_date)}</strong></p>}
             {res.artists.length > 0 && <p>Artist: {res.artists.join(', ')}</p>}
             <ul className="timeline" style={{ marginTop: 18 }}>
-              <li><strong>Enquiry received</strong><br /><span className="small muted">{formatDateTime(res.created_at)}</span></li>
+              <li className={`tone-busy${res.history.length === 0 ? ' current' : ''}`}><strong>Enquiry received</strong><br /><span className="small muted">{formatDateTime(res.created_at)}</span></li>
               {res.history.map((h, i) => (
-                <li key={i} className={i === res.history.length - 1 ? 'current' : ''}><strong>{BOOKING_STATUS_LABEL[h.status] ?? h.status}</strong>{h.new_date && h.status === 'rescheduled' ? ` — new date ${formatDate(h.new_date)}` : ''}<br /><span className="small muted">{formatDateTime(h.at)}</span></li>
+                <li key={i} className={`tone-${STATUS_TONE[h.status] ?? 'busy'}${i === res.history.length - 1 ? ' current' : ''}`} style={{ animationDelay: `${(i + 1) * 80}ms` }}><strong>{BOOKING_STATUS_LABEL[h.status] ?? h.status}</strong>{h.new_date && h.status === 'rescheduled' ? ` — new date ${formatDate(h.new_date)}` : ''}<br /><span className="small muted">{formatDateTime(h.at)}</span></li>
               ))}
             </ul>
           </div>
@@ -384,7 +417,7 @@ export function Shop() {
     <>
       <PageHead eyebrow="Shop" title="Shop" />
       <section className="section"><div className="wrap grid three">
-        {products.length === 0 ? <div className="empty">Products are coming soon.</div> : products.map((p) => (
+        {products.length === 0 ? <Empty>Products are coming soon.</Empty> : products.map((p) => (
           <article key={p.id} className="card"><Photo src={p.images[0]} alt={p.name} ratio="ratio-square" /><h3 style={{ marginTop: 12 }}>{p.name}</h3>{p.description && <p className="muted">{p.description}</p>}<ContactButtons message={`Hi! I'd like to order ${p.name}.`} /></article>
         ))}
       </div></section>
@@ -396,9 +429,9 @@ export function NotFound() {
   usePageMeta('Page not found');
   return (
     <section className="section"><div className="wrap center">
-      <div className="eyebrow">404</div>
-      <h1>This page isn't here</h1>
-      <p className="muted">It may have moved. Try the homepage or send us an enquiry.</p>
+      <div className="eyebrow">Page not found</div>
+      <h1 className="rise">This page isn't here</h1>
+      <p className="muted">It may have moved. Go to the homepage or send an enquiry.</p>
       <div className="row" style={{ justifyContent: 'center' }}><Link className="btn" to="/">Home</Link><Link className="btn ghost" to="/book">Book your date</Link></div>
     </div></section>
   );

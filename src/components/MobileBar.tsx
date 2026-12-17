@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useSite } from '../lib/site';
+import { Icon } from './ui';
 
 /** Pages (e.g. the package builder) can replace the default sticky bar. */
 const Ctx = createContext<{ custom: ReactNode | null; setCustom: (n: ReactNode | null) => void }>({ custom: null, setCustom: () => {} });
@@ -29,8 +30,8 @@ export function MobileBarSlot() {
   if (custom) return <>{custom}</>;
   return (
     <nav className="mobile-bar" aria-label="Quick contact">
-      <a href={whatsapp('Hi! I would like to enquire about a booking.')} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-      <a href={tel || '#'}>Call</a>
+      <a href={whatsapp('Hi! I would like to enquire about a booking.')} target="_blank" rel="noopener noreferrer"><Icon name="chat" /> WhatsApp</a>
+      <a href={tel || '#'}><Icon name="phone" /> Call</a>
       <Link className="cta" to="/book">{settings?.booking_cta_label ?? 'Book your date'}</Link>
     </nav>
   );

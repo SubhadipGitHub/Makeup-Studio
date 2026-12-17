@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSite } from '../lib/site';
 import { supabase } from '../lib/supabase';
 import type { Promotion } from '../lib/types';
-import { Wordmark } from './ui';
+import { Icon, Wordmark } from './ui';
 import { MobileBarSlot } from './MobileBar';
 
 function useNavItems() {
@@ -24,32 +24,64 @@ function useNavItems() {
 
 function Header() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const items = useNavItems();
   const { settings } = useSite();
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
-  const desktop = items.filter((i) => i.to !== '/packages/builder');
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [open]);
+  const desktop = items.filter((i) => i.to !== '/packages/builder' && i.to !== '/book');
   return (
-    <header className="site-header">
+    <header className={`site-header${scrolled ? ' scrolled' : ''}`}>
       <div className="wrap bar">
         <Wordmark />
         <nav className="nav" aria-label="Main">
           {desktop.map((i) => <NavLink key={i.to} to={i.to} end={i.to === '/packages'}>{i.label}</NavLink>)}
         </nav>
-        <button className="menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><span /></button>
+        <Link className="btn small nav-cta" to="/book">{settings?.booking_cta_label ?? 'Book your date'}</Link>
+        <button className="menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" size={22} /></button>
       </div>
       {open && (
         <>
           <div className="drawer-backdrop" onClick={() => setOpen(false)} />
           <nav className="drawer" aria-label="Menu">
-            <button className="close" aria-label="Close menu" onClick={() => setOpen(false)}>×</button>
-            {items.map((i) => <Link key={i.to} to={i.to}>{i.label}</Link>)}
-            {settings && <p className="small muted" style={{ marginTop: 24 }}>{settings.contact_strip_title}: {settings.phone_primary}</p>}
+            <button className="close" aria-label="Close menu" onClick={() => setOpen(false)}><Icon name="close" size={22} /></button>
+            {items.map((i, n) => <NavLink key={i.to} to={i.to} end={i.to === '/packages'} style={{ '--d': n } as CSSProperties}>{i.label}<Icon name="arrow" /></NavLink>)}
+            {settings?.phone_primary && <p className="drawer-foot"><span className="small muted">{settings.contact_strip_title}</span><a href={`tel:${settings.phone_primary.replace(/\D/g, '')}`}>{settings.phone_primary}</a></p>}
           </nav>
         </>
       )}
     </header>
   );
+}
+
+/** Fade sections in as they scroll into view. Content stays visible without JS or with reduced motion. */
+function useReveal() {
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return;
+    const root = document.documentElement;
+    root.classList.add('reveal-on');
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    const scan = () => document.querySelectorAll('.reveal:not(.in)').forEach((el) => io.observe(el));
+    scan();
+    const main = document.getElementById('main');
+    const mo = new MutationObserver(scan);
+    if (main) mo.observe(main, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); root.classList.remove('reveal-on'); };
+  }, []);
 }
 
 function PromoBanner() {
@@ -123,12 +155,13 @@ function Footer() {
 export default function Layout() {
   const loc = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
+  useReveal();
   return (
     <>
       <a href="#main" className="skip-link">Skip to content</a>
       <PromoBanner />
       <Header />
-      <main id="main"><Outlet /></main>
+      <main id="main"><div className="route" key={loc.pathname}><Outlet /></div></main>
       <Footer />
       <MobileBarSlot />
     </>

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useSite, usePageMeta } from '../lib/site';
 import { supabase } from '../lib/supabase';
 import { PRICE_ON_ENQUIRY, priceLabel } from '../lib/format';
-import type { PortfolioItem } from '../lib/types';
-import { ContactButtons, FaqList, Loading, Local, PageHead, Photo } from '../components/ui';
+import type { PackageTemplate, PortfolioItem } from '../lib/types';
+import { ContactButtons, Empty, FaqList, Help, Icon, Loading, Local, LookCard, PageHead, Photo, PriceTag, tint } from '../components/ui';
 
 function usePortfolio(lookId?: string | null, limit = 12) {
   const [items, setItems] = useState<PortfolioItem[] | null>(null);
@@ -23,17 +23,12 @@ export function Looks() {
   return (
     <>
       <PageHead eyebrow="Looks" title="Find your look" intro="Browse by occasion. Every photo is of a real bride or client." />
-      <section className="section">
+      <section className="section tight">
         <div className="wrap looks-grid">
-          {looks.map((l) => {
-            const img = l.hero_image_url || items?.find((p) => p.look_category_id === l.id)?.image_url;
-            return (
-              <Link key={l.id} to={`/looks/${l.slug}`} className="look-card">
-                {img ? <div className="frame"><img src={img} alt={l.name} loading="lazy" /></div> : <div className="monogram dark"><span>{l.name.charAt(0)}</span></div>}
-                <div className="label"><h3>{l.name}</h3><Local text={l.name_local} as="span" /></div>
-              </Link>
-            );
-          })}
+          {looks.map((l, i) => (
+            <LookCard key={l.id} index={i} to={`/looks/${l.slug}`} name={l.name} nameLocal={l.name_local}
+              image={l.hero_image_url || items?.find((p) => p.look_category_id === l.id)?.image_url} />
+          ))}
         </div>
       </section>
     </>
@@ -53,16 +48,16 @@ export function LookDetail() {
     <>
       <PageHead eyebrow="Look" title={look.name} local={look.name_local} intro={look.description} crumbs={[{ to: '/looks', label: 'Looks' }]}>
         <div className="row">
-          <Link className="btn" to={`/packages/builder?look=${look.slug}`}>Get this look</Link>
+          <Link className="btn" to={`/packages/builder?look=${look.slug}`}><Icon name="sparkle" /> Get this look</Link>
           {services[0] && <Link className="btn ghost" to={`/services/${services[0].slug}`}>Service details</Link>}
         </div>
       </PageHead>
       <section className="section">
         <div className="wrap">
           {items === null ? <Loading /> : items.length === 0
-            ? <div className="empty">New photos for this look are coming soon. Meanwhile, see more on Instagram or send an enquiry.</div>
-            : <div className="masonry">{items.map((p) => (
-                <figure key={p.id}>
+            ? <Empty>New photos for this look are on their way. <Link className="link" to="/book">Send an enquiry</Link> to see more.</Empty>
+            : <div className="masonry">{items.map((p, i) => (
+                <figure key={p.id} className="reveal" style={{ '--d': i % 6 } as CSSProperties}>
                   <img src={p.image_url} alt={p.alt_text ?? p.caption ?? look.name} loading="lazy" />
                   {p.caption && <figcaption>{p.caption}</figcaption>}
                 </figure>
@@ -79,18 +74,21 @@ export function Services() {
   const services = catalog?.services ?? [];
   return (
     <>
-      <PageHead eyebrow="Services" title="Services" intro="Every booking starts with an enquiry. Prices are shared once we know your dates and needs." />
-      <section className="section">
+      <PageHead eyebrow="Services" title="Services" intro="Every booking starts with an enquiry.">
+        {!catalog?.prices_visible && <PriceTag text={priceLabel(null, false)} />}
+      </PageHead>
+      <section className="section tight">
         <div className="wrap grid three">
-          {services.map((s) => (
-            <article key={s.id} className="card">
-              <Photo src={s.images[0]} alt={s.name} ratio="ratio-wide" />
-              <h3 style={{ marginTop: 18 }}>{s.name}</h3>
-              <Local text={s.name_local} />
-              {s.summary && <p className="muted">{s.summary}</p>}
-              <p className="price">{priceLabel(s.starting_price, Boolean(catalog?.prices_visible), 'From ')}</p>
-              <Link className="link-arrow" to={`/services/${s.slug}`}>Details</Link>
-            </article>
+          {services.map((s, i) => (
+            <div key={s.id} className="reveal" style={{ '--d': i % 3 } as CSSProperties}>
+              <Link className="pkg" to={`/services/${s.slug}`}>
+                <Photo src={s.images[0]} alt={s.name} ratio="ratio-wide" initial={s.name} className="pkg-photo" />
+                <h3 style={{ marginTop: 14 }}>{s.name}</h3>
+                <Local text={s.name_local} />
+                {s.summary && <p className="muted">{s.summary}</p>}
+                <span className="pkg-foot"><span className="price-plain">{priceLabel(s.starting_price, Boolean(catalog?.prices_visible), 'From ')}</span><span className="pkg-go">Details <Icon name="arrow" /></span></span>
+              </Link>
+            </div>
           ))}
         </div>
       </section>
@@ -127,12 +125,12 @@ export function ServiceDetail() {
             <h1>{service.name}</h1>
             <Local text={service.name_local} />
             <dl className="kv" style={{ margin: '18px 0' }}>
-              <dt>Price</dt><dd className="red" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontStyle: 'italic' }}>{priceLabel(service.starting_price, pricesOn, 'From ')}</dd>
-              <dt>Duration</dt><dd>{service.duration_text || 'On enquiry'}</dd>
+              <dt>Price</dt><dd><PriceTag text={priceLabel(service.starting_price, pricesOn, 'From ')} /></dd>
+              <dt>Duration</dt><dd className="row" style={{ gap: 2 }}>{service.duration_text || 'On enquiry'}{!service.duration_text && <Help label="About duration">Timing is planned with you before the day.</Help>}</dd>
             </dl>
             {service.description ? <p>{service.description}</p> : service.summary && <p>{service.summary}</p>}
             <div className="row" style={{ margin: '20px 0' }}>
-              <Link className="btn" to={`/book?look=${encodeURIComponent(look?.name ?? service.name)}`}>Book this service</Link>
+              <Link className="btn" to={`/book?look=${encodeURIComponent(look?.slug ?? '')}`}>Book this service <Icon name="arrow" /></Link>
               <Link className="btn ghost" to={`/packages/builder${look ? `?look=${look.slug}` : ''}`}>Build a package</Link>
             </div>
             <ContactButtons message={`Hi ${settings?.owner_display_name ?? ''}! I'm interested in ${service.name}.`} />
@@ -159,7 +157,7 @@ export function ServiceDetail() {
         <section className="section">
           <div className="wrap">
             <div className="eyebrow">Real brides</div>
-            <div className="grid four">{items.slice(0, 4).map((p) => <Photo key={p.id} src={p.image_url} alt={p.alt_text ?? p.caption} />)}</div>
+            <div className="grid four">{items.slice(0, 4).map((p) => <Photo key={p.id} src={p.image_url} alt={p.alt_text ?? p.caption} className="rounded" />)}</div>
           </div>
         </section>
       )}
@@ -182,29 +180,47 @@ export function Packages() {
   const pricesOn = Boolean(catalog?.prices_visible);
   return (
     <>
-      <PageHead eyebrow="Packages" title="Packages" intro="Start from a package or build your own. Your final price is confirmed personally.">
-        <Link className="btn" to="/packages/builder">Build your package</Link>
+      <PageHead eyebrow="Packages" title="Packages" intro="Start from a package or build your own.">
+        <Link className="btn" to="/packages/builder"><Icon name="sparkle" /> Build your package</Link>
+        {!pricesOn && <PriceTag text={PRICE_ON_ENQUIRY} />}
       </PageHead>
-      <section className="section">
+      <section className="section tight">
         <div className="wrap grid three">
-          {templates.map((t) => (
-            <article key={t.id} className="card feature">
-              <h3>{t.name}</h3>
-              <Local text={t.name_local} />
-              {t.description && <p className="muted">{t.description}</p>}
-              {t.inclusions.length > 0 && <ul className="list-clean">{t.inclusions.map((i) => <li key={i}>{i}</li>)}</ul>}
-              <p className="price">{priceLabel(t.price, pricesOn, 'From ')}</p>
-              <Link className="btn ghost small" to={`/packages/builder?template=${t.slug}`}>Customise</Link>
-            </article>
-          ))}
-          <article className="card" style={{ background: 'var(--primary-dark)', color: 'var(--bg)', borderColor: 'var(--primary-dark)' }}>
-            <h3 style={{ color: 'var(--bg)' }}>Start from scratch</h3>
-            <p>Pick your events, people and styling, then send it to us on WhatsApp.</p>
-            <p className="price" style={{ color: 'var(--accent)' }}>{PRICE_ON_ENQUIRY}</p>
-            <Link className="btn light small" to="/packages/builder">Open the builder</Link>
-          </article>
+          {templates.map((t, i) => <PackageCard key={t.id} t={t} index={i} showInclusions />)}
+          <div className="reveal" style={{ '--d': templates.length % 3 } as CSSProperties}>
+            <Link className="pkg dark" to="/packages/builder">
+              <h3>Start from scratch</h3>
+              <p className="muted">Pick your events, people and styling, then send it to us on WhatsApp.</p>
+              <span className="pkg-foot"><span className="price-plain">{PRICE_ON_ENQUIRY}</span><span className="pkg-go">Open the builder <Icon name="arrow" /></span></span>
+            </Link>
+          </div>
         </div>
       </section>
     </>
+  );
+}
+
+/** A package as a card: its events as colour-coded tags, the price (or "Price on enquiry") and a link into the builder. */
+export function PackageCard({ t, index, showInclusions }: { t: PackageTemplate; index: number; showInclusions?: boolean }) {
+  const { catalog } = useSite();
+  const pricesOn = Boolean(catalog?.prices_visible);
+  const eventOpts = catalog?.groups.find((g) => g.key === 'events')?.options ?? [];
+  const evKeys = Array.isArray(t.default_selections?.events) ? (t.default_selections.events as string[]) : [];
+  return (
+    <div className="reveal" style={{ '--d': index % 3 } as CSSProperties}>
+      <Link className="pkg" to={`/packages/builder?template=${t.slug}`}>
+        <h3>{t.name}</h3>
+        <Local text={t.name_local} />
+        {evKeys.length > 0 && (
+          <span className="tags">{evKeys.map((k) => {
+            const idx = eventOpts.findIndex((o) => o.key === k);
+            return <span key={k} className="tag"><span className="swatch" style={tint(Math.max(0, idx))} />{eventOpts[idx]?.name ?? k}</span>;
+          })}</span>
+        )}
+        {t.description && <p className="muted">{t.description}</p>}
+        {showInclusions && t.inclusions.length > 0 && <ul className="list-clean" style={{ marginTop: 12 }}>{t.inclusions.map((x) => <li key={x}>{x}</li>)}</ul>}
+        <span className="pkg-foot"><span className="price-plain">{priceLabel(t.price, pricesOn, 'From ')}</span><span className="pkg-go">Customise <Icon name="arrow" /></span></span>
+      </Link>
+    </div>
   );
 }

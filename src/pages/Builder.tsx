@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useSite, usePageMeta } from '../lib/site';
 import { supabase, errorText } from '../lib/supabase';
 import { PRICE_ON_ENQUIRY, formatMoney } from '../lib/format';
 import type { OptionGroup, PackageTemplate, Selections } from '../lib/types';
-import { Loading, Local, PageHead } from '../components/ui';
+import { Help, Icon, Loading, Local, PageHead, tint } from '../components/ui';
 import EnquiryForm, { type PackageSummary } from '../components/EnquiryForm';
 import { useMobileBar } from '../components/MobileBar';
 
@@ -160,6 +160,16 @@ export default function Builder({ initial, token }: { initial?: { template_id: s
   const pkgSummary: PackageSummary = { template: template?.name ?? null, lines: breakdown.lines.map((l) => ({ group: l.group, value: l.value })), estimate: pricesOn && breakdown.total > 0 ? estimateText : null };
   const onlyMasterclass = events.length > 0 && events.every((e) => e === 'masterclass');
   const peopleTotal = (() => { const p = sel.people; if (p && typeof p === 'object' && !Array.isArray(p)) return Object.values(p).reduce((a, b) => a + Number(b || 0), 0); return 0; })();
+  const eventsGroup = groups.find((g) => g.key === 'events');
+  const eventTint = (key: string) => tint(Math.max(0, eventsGroup?.options.findIndex((o) => o.key === key) ?? 0)) as CSSProperties;
+  const visibleGroups = groups.filter((g) => g.key === 'events' || g.options.some((o) => optionVisible(o.rules, events)));
+  const isDone = (g: OptionGroup) => {
+    const v = sel[g.key];
+    if (g.type === 'counter') return Boolean(v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).some((n) => Number(n) > 0));
+    if (g.type === 'multi') return Array.isArray(v) && v.length > 0;
+    return typeof v === 'string' && v !== '';
+  };
+  const doneCount = visibleGroups.filter(isDone).length;
   const looksFromEvents = (groups.find((g) => g.key === 'events')?.options ?? []).filter((o) => events.includes(o.key) && o.key !== 'masterclass').map((o) => o.name);
 
   const save = async () => {
@@ -196,12 +206,18 @@ export default function Builder({ initial, token }: { initial?: { template_id: s
 
   return (
     <>
-      <PageHead eyebrow="Package builder" title="Build your package" intro={`Choose your events and styling. ${settings?.owner_display_name ?? 'We'} will confirm the final price personally — this is an estimate request, not a payment.`} crumbs={[{ to: '/packages', label: 'Packages' }]} />
+      <PageHead eyebrow="Package builder" title="Build your package" intro="Choose your events and styling, then send it on WhatsApp. Nothing is paid here." crumbs={[{ to: '/packages', label: 'Packages' }]} />
       <section className="section tight">
         <div className="wrap builder">
           <div>
-            <div className="builder-group" style={{ borderTop: 0, paddingTop: 0 }}>
-              <h3><span className="num">START</span> Start from a template</h3>
+            <div className="progress" aria-label={`${doneCount} of ${visibleGroups.length} steps chosen`}>
+              <span className="progress-dots" aria-hidden="true">{visibleGroups.map((g) => <i key={g.id} className={isDone(g) ? 'done' : ''} />)}</span>
+              <span className="progress-text"><strong>{doneCount}</strong> of {visibleGroups.length} chosen</span>
+            </div>
+            <div className="builder-group" style={{ borderTop: 0 }}>
+              <h3><span className={`step${templateId ? ' done' : ''}`}>{templateId ? <Icon name="check" size={14} /> : <Icon name="sparkle" size={14} />}</span> Start from a package
+                <Help label="About starting packages">Pick a package to pre-fill the choices below, or start from scratch. You can change anything afterwards.</Help>
+              </h3>
               <div className="pill-options">
                 <label className={!templateId ? 'on' : ''}><input type="radio" name="tpl" checked={!templateId} onChange={() => pickTemplate(null)} /> From scratch</label>
                 {templates.map((t) => (
@@ -209,15 +225,17 @@ export default function Builder({ initial, token }: { initial?: { template_id: s
                 ))}
               </div>
             </div>
-            {groups.map((g, gi) => {
+            {visibleGroups.map((g, gi) => {
               const visibleOpts = g.options.filter((o) => g.key === 'events' || optionVisible(o.rules, events));
-              if (!visibleOpts.length) return null;
               const v = sel[g.key];
+              const done = isDone(g);
               return (
                 <div key={g.id} className="builder-group">
-                  <h3><span className="num">{String(gi + 1).padStart(2, '0')}</span> {g.name}</h3>
+                  <h3>
+                    <span className={`step${done ? ' done' : ''}`}>{done ? <Icon name="check" size={14} /> : gi + 1}</span> {g.name}
+                    {g.help_text && <Help label={`About ${g.name.toLowerCase()}`}>{g.help_text}</Help>}
+                  </h3>
                   <Local text={g.name_local} />
-                  {g.help_text && <p className="small muted">{g.help_text}</p>}
                   {g.type === 'counter' ? (
                     <div>{visibleOpts.map((o) => {
                       const cur = (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>)[o.key] : 0) ?? 0;
@@ -225,7 +243,7 @@ export default function Builder({ initial, token }: { initial?: { template_id: s
                       return (
                         <div key={o.id} className="counter-row">
                           <span>{o.name}{pricesOn && o.price != null && <span className="small muted"> · {formatMoney(o.price)} each</span>}</span>
-                          <div className="counter"><button type="button" aria-label={`Fewer ${o.name}`} onClick={() => set(cur - 1)}>−</button><span aria-live="polite">{cur}</span><button type="button" aria-label={`More ${o.name}`} onClick={() => set(cur + 1)}>+</button></div>
+                          <div className="counter"><button type="button" aria-label={`Fewer ${o.name}`} onClick={() => set(cur - 1)}><Icon name="minus" size={16} /></button><span aria-live="polite">{cur}</span><button type="button" aria-label={`More ${o.name}`} onClick={() => set(cur + 1)}><Icon name="plus" size={16} /></button></div>
                         </div>
                       );
                     })}</div>
@@ -242,6 +260,7 @@ export default function Builder({ initial, token }: { initial?: { template_id: s
                                 else update(g.key, o.key);
                               }}
                             />
+                            {g.key === 'events' && <span className="swatch" style={eventTint(o.key)} aria-hidden="true" />}
                             {o.name}
                             {pricesOn && (o.included ? <span className="small muted">· included</span> : o.price != null ? <span className="small muted">· {formatMoney(o.price)}</span> : null)}
                           </label>
@@ -258,14 +277,26 @@ export default function Builder({ initial, token }: { initial?: { template_id: s
             <div className="eyebrow">Your package</div>
             <h3>{template?.name ?? 'Custom package'}</h3>
             {breakdown.lines.length ? (
-              <dl>{breakdown.lines.map((l) => <div key={l.group}><dt>{l.group}</dt><dd>{l.value}</dd></div>)}</dl>
-            ) : <p className="small">Choose your events to begin.</p>}
-            <div className="total">{estimateText}</div>
-            <p className="small" style={{ opacity: .85 }}>{pricesOn ? 'Estimate only. ' : ''}{settings?.owner_display_name ?? 'The studio'} confirms the final price.</p>
-            <div className="stack" style={{ marginTop: 18 }}>
-              <button className="btn light block" onClick={openForm} disabled={!events.length}>Send this package on WhatsApp</button>
-              <button className="btn outline-light block" onClick={share}>{shareUrl ? 'Share link' : 'Save & share'}</button>
+              <dl>{breakdown.lines.map((l) => (
+                <div key={l.group}><dt>{l.group}</dt><dd>
+                  {l.group === eventsGroup?.name
+                    ? eventsGroup.options.filter((o) => events.includes(o.key)).map((o) => <span key={o.key} className="row" style={{ gap: 6 }}><span className="swatch" style={eventTint(o.key)} />{o.name}</span>)
+                    : l.value}
+                </dd></div>
+              ))}</dl>
+            ) : <p className="small" style={{ opacity: .85 }}>Choose your events to begin.</p>}
+            <div className="total">
+              <span key={estimateText}>{estimateText}</span>
+              <Help label="About the estimate">{pricesOn ? 'This is an estimate. ' : ''}{settings?.owner_display_name ?? 'The studio'} confirms the final price personally once your dates and details are known.</Help>
             </div>
+            <div className="stack" style={{ marginTop: 18 }}>
+              <button className="btn light block" onClick={openForm} disabled={!events.length}><Icon name="chat" /> Send this package on WhatsApp</button>
+              <div className="row" style={{ flexWrap: 'nowrap', gap: 4 }}>
+                <button className="btn outline-light block" onClick={share}><Icon name="share" /> {shareUrl ? 'Share link' : 'Save & share'}</button>
+                <Help label="About sharing">Saves this package and gives you a link to send to family. Anyone with the link can open it.</Help>
+              </div>
+            </div>
+            {!events.length && <p className="small" style={{ marginTop: 10, opacity: .8 }}>Choose at least one event to send.</p>}
             {notice && <p className="small" style={{ marginTop: 12, wordBreak: 'break-all' }}>{notice}</p>}
             {shareUrl && <p className="small" style={{ marginTop: 8, wordBreak: 'break-all' }}>{shareUrl}</p>}
           </aside>

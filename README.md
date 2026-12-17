@@ -56,7 +56,8 @@ and the before/after rows. Logins, exports and data-deletion requests go through
 ```
 supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 functions · 0004 platform seed · 0005 hardening
                        0006 public RPC hardening · 0007 portrait illustration flag · 0008 enquiry email, link previews
-supabase/functions/    notify-enquiry: emails the team when a website enquiry arrives (Resend)
+                       0009 customer confirmation switch
+supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
 src/lib/               supabase client, site/branding context, auth/permissions, formatting
 src/components/        layout, enquiry form, shared UI
@@ -91,8 +92,7 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
    - Raise the hourly email limit under Authentication → Rate Limits if you invite several
      people at once, then send yourself a password reset from `/admin` to confirm delivery.
 7. Invite everyone else the same way and give them roles under Team & access.
-8. New-enquiry emails to the team (optional; without them enquiries still arrive in the admin and
-   by WhatsApp):
+8. Enquiry emails (optional; without them enquiries still arrive in the admin and by WhatsApp):
    - Deploy the function: `supabase functions deploy notify-enquiry --no-verify-jwt`. It only takes
      an enquiry id and sends at most one email per enquiry, so it needs no caller token.
    - Supabase → Edge Functions → Secrets: add `RESEND_API_KEY` (a Resend key with sending access,
@@ -102,6 +102,11 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
    - Admin → Settings: set **Send new-enquiry emails from** (an address on the Resend domain) and
      **Website address**. Under Team & access, each person's **Email new website enquiries**
      switch decides who gets them; only active people whose role can see enquiries are emailed.
+   - Customers who give an email address get a confirmation with their reference, dates, looks
+     and the studio's WhatsApp number (Settings → **Email customers a confirmation**). Because the
+     address comes from an anonymous form, it never repeats the customer's message, venue or
+     package text, and an address gets at most three a day. Replies go to the Contact **Email**
+     if set; otherwise the email says replies aren't read and points to WhatsApp.
    - Each attempt is recorded in `notifications` (channel `email`): `sent`, `failed` with the
      Resend error, or `not_connected` listing what's missing. Failed attempts can be retried by
      calling the function again with the enquiry id.
@@ -134,8 +139,8 @@ npm run build                # typecheck + production build
 ## Known limitations
 
 - WhatsApp handoff uses click-to-chat links. The WhatsApp Business API and SMS aren't connected;
-  the `notifications` table records those as `not_connected`. Customers get no email
-  confirmation; only the team is emailed about new enquiries.
+  the `notifications` table records those as `not_connected`. Customers who give an email get an
+  enquiry confirmation; there are no emails about booking status changes.
 - Booking tracking (when switched on) checks the reference plus phone number. There is no
   OTP because SMS isn't connected.
 - The public RPCs (`submit_enquiry`, `save_package`, `track_enquiry`, `submit_review`) are
@@ -143,6 +148,6 @@ npm run build                # typecheck + production build
   migration 0006). There is no captcha; if spam gets past the limits, add Vercel/Cloudflare
   WAF rules or a captcha.
 - Emails sent: Supabase Auth (sign-up, magic link, password reset) through the custom SMTP sender,
-  and new website enquiries to the team through the `notify-enquiry` function. Booking changes
-  are not emailed.
+  and new website enquiries (to the team, and a confirmation to the customer) through the
+  `notify-enquiry` function. Booking changes are not emailed.
 - Payments are recorded manually (amount and method); there is no payment gateway.

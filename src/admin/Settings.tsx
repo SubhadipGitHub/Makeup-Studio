@@ -52,7 +52,8 @@ const SECTIONS: Section[] = [
       { name: 'enquiry_ack_message', label: 'Message shown after an enquiry is sent', type: 'textarea', full: true },
       { name: 'reference_prefix', label: 'Reference prefix', type: 'text', help: '2–5 capital letters, e.g. MMA' },
       { name: 'daily_booking_capacity', label: 'Bookings per day before a date shows “please ask”', type: 'number' },
-      { name: 'notification_sender', label: 'Send new-enquiry emails from', type: 'text', help: 'An address on the domain verified in Resend, e.g. enquiries@yourdomain.com. Who receives them is set per person under Team & access.' },
+      { name: 'send_enquiry_confirmation', label: 'Email customers a confirmation', type: 'bool', help: 'Customers who give an email address get a short receipt with their reference and your WhatsApp number. It never repeats their message.' },
+      { name: 'notification_sender', label: 'Send enquiry emails from', type: 'text', help: 'An address on the domain verified in Resend, e.g. enquiries@yourdomain.com. Who on the team receives new-enquiry emails is set per person under Team & access. Customer replies go to the Contact email, if set.' },
     ],
   },
   {

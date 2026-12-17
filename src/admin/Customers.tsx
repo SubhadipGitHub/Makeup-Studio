@@ -5,7 +5,8 @@ import { useAuth } from '../lib/auth';
 import { useSite } from '../lib/site';
 import { formatDate, formatDateTime, telHref, whatsappHref } from '../lib/format';
 import { BOOKING_STATUS_LABEL, ENQUIRY_STATUS_LABEL } from '../lib/types';
-import { Badge, type Row } from './Crud';
+import { ASkel, Badge, type Row } from './Crud';
+import { Empty, Icon } from '../components/ui';
 
 function csvEscape(v: unknown): string {
   const s = v == null ? '' : String(v);
@@ -45,7 +46,7 @@ export function CustomerList() {
         <input className="input" style={{ maxWidth: 260, minHeight: 38 }} placeholder="Search name, phone, email" value={q} onChange={(e) => setQ(e.target.value)} />
         {can('customers', 4) && <button className="btn ghost small" onClick={exportCsv} disabled={!filtered.length}>Export CSV</button>}
       </div>
-      {rows === null ? <p className="muted">Loading…</p> : filtered.length === 0 ? <div className="empty">No clients yet. Clients are created from enquiries.</div> : (
+      {rows === null ? <ASkel /> : filtered.length === 0 ? <Empty icon="sparkle">No clients yet. Clients are created from enquiries.</Empty> : (
         <>
           <div className="table-wrap responsive">
             <table className="t">
@@ -93,7 +94,7 @@ export function CustomerDetail() {
     })();
   }, [id]);
 
-  if (!c || !edit) return <p className="muted">Loading…</p>;
+  if (!c || !edit) return <ASkel />;
   const save = async () => {
     setErr(null); setMsg(null);
     const { name, phone, whatsapp_same, whatsapp, email, preferred_language, preferred_contact, consent_contact, notes } = edit;
@@ -111,13 +112,13 @@ export function CustomerDetail() {
   return (
     <div>
       <div className="a-top">
-        <Link to="/admin/customers" className="btn ghost small">← Clients</Link>
+        <Link to="/admin/customers" className="a-back" aria-label="Back to clients"><Icon name="chevL" size={18} /></Link>
         <h1>{c.name}</h1><span className="spacer" />
         <a className="btn small" href={whatsappHref(wa, settings?.country_dial_code)} target="_blank" rel="noreferrer">WhatsApp</a>
         <a className="btn ghost small" href={telHref(c.phone, settings?.country_dial_code)}>Call</a>
       </div>
       {err && <div className="error">{err}</div>}
-      {msg && <div className="success">{msg}</div>}
+      {msg && <div className="success" key={msg}><Icon name="check" size={18} />{msg}</div>}
       <div className="a-grid side">
         <div>
           <div className="a-panel">

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { formatDateTime } from '../lib/format';
-import { Badge, type Row } from './Crud';
+import { ASkel, Badge, type Row } from './Crud';
+import { Empty } from '../components/ui';
 
 const ACTIONS = ['insert', 'update', 'delete', 'status_change', 'switch_change', 'permission_change', 'price_change', 'publish', 'artist_assigned', 'login', 'export', 'delete_request', 'view_sensitive'];
 const PAGE = 100;
@@ -54,7 +55,7 @@ export default function Audit() {
         <input className="input" type="date" style={{ maxWidth: 160, minHeight: 38 }} value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} aria-label="From" />
         <input className="input" type="date" style={{ maxWidth: 160, minHeight: 38 }} value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} aria-label="To" />
       </div>
-      {rows === null ? <p className="muted">Loading…</p> : rows.length === 0 ? <div className="empty">No entries.</div> : (
+      {rows === null ? <ASkel /> : rows.length === 0 ? <Empty icon="sparkle">No entries.</Empty> : (
         <div className="table-wrap">
           <table className="t">
             <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Area</th><th>Record</th></tr></thead>

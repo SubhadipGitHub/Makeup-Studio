@@ -6,6 +6,7 @@ import { useSite } from '../lib/site';
 import { formatDate, todayISO } from '../lib/format';
 import { BOOKING_STATUS_LABEL } from '../lib/types';
 import { Badge, Modal, type Row } from './Crud';
+import { Dot, Help, Icon } from '../components/ui';
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -70,27 +71,31 @@ export default function Calendar() {
   return (
     <div>
       <div className="a-top">
-        <h1>Calendar</h1><span className="spacer" />
+        <h1>Calendar</h1><Help>Click a day to see bookings{manage ? ' or block it' : ''}. A green ring means the day has reached its capacity of {cap}.</Help><span className="spacer" />
         <select className="select" style={{ maxWidth: 200, minHeight: 38 }} value={artistFilter} onChange={(e) => setArtistFilter(e.target.value)} aria-label="Artist">
           <option value="">All artists</option>
           {artists.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <button className="btn ghost small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month">‹</button>
-        <strong style={{ minWidth: 130, textAlign: 'center' }}>{month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong>
-        <button className="btn ghost small" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month">›</button>
+        <div className="a-month">
+          <button className="a-icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} aria-label="Previous month"><Icon name="chevL" size={18} /></button>
+          <strong key={month.toISOString()}>{month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong>
+          <button className="a-icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month"><Icon name="chevR" size={18} /></button>
+        </div>
+        <button className="btn ghost small" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Today</button>
       </div>
-      <p className="small muted" style={{ marginTop: -8 }}>
-        <span className="badge approved">Held</span> approved, awaiting confirmation · <span className="badge confirmed">Booked</span> confirmed or later · <span className="badge cancelled">Blocked</span> leave / blocked / travel. Daily capacity: {cap}. Click a day to see details{manage ? ' or block it' : ''}.
-      </p>
-      <div className="cal" role="grid">
+      <div className="cal-legend">
+        <span><Dot tone="warn" />Held: approved, awaiting confirmation</span>
+        <span><Dot tone="ok" />Booked: confirmed or later</span>
+        <span><Dot tone="bad" />Blocked, leave or travel</span>
+      </div>
+      <div className="cal" role="grid" key={month.toISOString()}>
         {WEEKDAYS.map((w) => <div key={w} className="h">{w}</div>)}
         {days.map((d) => {
           const key = iso(d); const x = byDay(key);
           const full = x.bookings.filter((b) => b.status !== 'approved').length >= cap;
           return (
-            <div key={key} role="gridcell" tabIndex={0} className={`d ${d.getMonth() !== month.getMonth() ? 'other' : ''} ${key === today ? 'today' : ''}`}
-              onClick={() => setDay(key)} onKeyDown={(e) => { if (e.key === 'Enter') setDay(key); }}
-              style={full ? { boxShadow: 'inset 0 0 0 2px #245c33' } : undefined}>
+            <div key={key} role="gridcell" tabIndex={0} className={`d ${d.getMonth() !== month.getMonth() ? 'other' : ''} ${key === today ? 'today' : ''} ${key < today ? 'past' : ''} ${full ? 'full' : ''}`}
+              onClick={() => setDay(key)} onKeyDown={(e) => { if (e.key === 'Enter') setDay(key); }}>
               <span className="num">{d.getDate()}</span>
               {x.bookings.map((b) => <span key={b.id} className={`ev ${b.status === 'approved' || b.status === 'rescheduled' ? 'held' : 'booked'}`}>{b.customer?.name ?? b.reference}</span>)}
               {x.blocks.map((b) => <span key={b.id} className={`ev ${b.state === 'available' ? '' : 'blocked'}`}>{b.state}{b.artist?.name ? ` · ${b.artist.name}` : ' · studio'}</span>)}
@@ -126,16 +131,16 @@ export default function Calendar() {
                 </select>
               </div>
               {manage && (
-                <div className="field"><label>Who</label>
+                <div className="field"><div className="label-row"><label>Who</label><Help>A whole-studio block makes the public date check say “please ask”.</Help></div>
                   <select className="select" value={form.artist_id} onChange={(e) => setForm({ ...form, artist_id: e.target.value })}>
                     <option value="">Whole studio</option>
                     {artists.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
-                  <span className="hint">A whole-studio block makes the public date check say “please ask”.</span>
+
                 </div>
               )}
               <div className="field"><label>Note</label><input className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
-              <button className="btn small" onClick={addBlock}>Add</button>
+              <button className="btn small" onClick={addBlock}><Icon name="plus" size={16} />Add</button>
             </div>
           )}
         </Modal>

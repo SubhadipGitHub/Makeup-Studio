@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, errorText } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useSite } from '../lib/site';
 import { formatDate, formatDateTime, formatMoney, todayISO, whatsappHref } from '../lib/format';
 import { BOOKING_STATUS_LABEL, BOOKING_STATUSES } from '../lib/types';
-import { Badge, Modal, type Row } from './Crud';
+import { ASkel, Badge, Modal, type Row } from './Crud';
+import { Empty, Help, Icon } from '../components/ui';
 
 /** Mirrors public.allowed_booking_transitions() in the database. */
 export const TRANSITIONS: Record<string, string[]> = {
@@ -16,6 +17,30 @@ export const TRANSITIONS: Record<string, string[]> = {
   rescheduled: ['confirmed', 'cancelled'],
   completed: [], cancelled: [],
 };
+
+const STEPS = ['approved', 'confirmed', 'artist_assigned', 'deposit_received', 'completed'];
+
+/** Booking progress as a stepper; cancelled and rescheduled show as a state on top. */
+function Stepper({ status }: { status: string }) {
+  const at = STEPS.indexOf(status);
+  const off = status === 'cancelled' || status === 'rescheduled';
+  return (
+    <div className={`stepper ${off ? `is-${status}` : ''}`}>
+      {off && <div className={`stepper-flag tone-${status === 'cancelled' ? 'bad' : 'warn'}`}><Icon name={status === 'cancelled' ? 'close' : 'calendar'} size={14} />{BOOKING_STATUS_LABEL[status]}</div>}
+      <ol>
+        {STEPS.map((s, i) => {
+          const state = off ? 'todo' : i < at || status === 'completed' ? 'done' : i === at ? 'current' : 'todo';
+          return (
+            <li key={s} className={state} style={{ '--i': i } as CSSProperties}>
+              <span className="stepper-dot">{state === 'done' ? <Icon name="check" size={13} /> : i + 1}</span>
+              <span className="stepper-label">{BOOKING_STATUS_LABEL[s]}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
 
 export function BookingList() {
   const nav = useNavigate();
@@ -37,7 +62,7 @@ export function BookingList() {
   return (
     <div>
       <div className="a-top">
-        <h1>Bookings</h1><span className="spacer" />
+        <h1>Bookings</h1>{rows && <span className="a-count" key={filtered.length}>{filtered.length}</span>}<span className="spacer" />
         <select className="select" style={{ maxWidth: 170, minHeight: 38 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="active">Active</option><option value="">All</option>
           {BOOKING_STATUSES.map((s) => <option key={s} value={s}>{BOOKING_STATUS_LABEL[s]}</option>)}
@@ -46,16 +71,16 @@ export function BookingList() {
           <option value="upcoming">Upcoming</option><option value="past">Past</option><option value="">Any date</option>
         </select>
       </div>
-      {rows === null ? <p className="muted">Loading…</p> : filtered.length === 0 ? <div className="empty">No bookings here. Bookings are created by approving an enquiry.</div> : (
+      {rows === null ? <ASkel /> : filtered.length === 0 ? <Empty icon="bookmark">No bookings here. Bookings are created by approving an enquiry.</Empty> : (
         <>
           <div className="table-wrap responsive">
             <table className="t">
               <thead><tr><th>Date</th><th>Reference</th><th>Client</th><th>Location</th><th>Artists</th><th>Advance</th><th>Status</th></tr></thead>
               <tbody>{filtered.map((r) => (
-                <tr key={r.id} className="click" onClick={() => nav(`/admin/bookings/${r.id}`)}>
+                <tr key={r.id} className={`click st-${r.status}`} onClick={() => nav(`/admin/bookings/${r.id}`)}>
                   <td><strong>{formatDate(r.event_date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) || '—'}</strong></td>
                   <td>{r.reference}</td><td>{r.customer?.name ?? '—'}</td><td>{r.location ?? '—'}</td>
-                  <td>{artistsOf(r) || <span className="muted">Unassigned</span>}</td>
+                  <td>{artistsOf(r) || <span className="a-flag">Unassigned</span>}</td>
                   <td>{r.deposit_status === 'received' ? (r.deposit_amount != null ? formatMoney(r.deposit_amount) : 'Received') : r.deposit_status === 'refunded' ? 'Refunded' : <span className="muted">—</span>}</td>
                   <td><Badge kind={r.status}>{BOOKING_STATUS_LABEL[r.status]}</Badge></td>
                 </tr>
@@ -110,7 +135,7 @@ export function BookingDetail() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { supabase.from('artists').select('id,name,active').eq('active', true).order('name').then(({ data }) => setArtists((data as Row[]) ?? [])); }, []);
 
-  if (!b) return <p className="muted">Loading…</p>;
+  if (!b) return <ASkel rows={8} />;
   const c = b.customer as Row | null;
   const next = TRANSITIONS[b.status] ?? [];
   const isArtistOnly = !manage && can('bookings', 1);
@@ -138,14 +163,14 @@ export function BookingDetail() {
   return (
     <div>
       <div className="a-top">
-        <Link to="/admin/bookings" className="btn ghost small">← Bookings</Link>
+        <Link to="/admin/bookings" className="a-back" aria-label="Back to bookings"><Icon name="chevL" size={18} /></Link>
         <h1>{b.reference}</h1>
         <Badge kind={b.status}>{BOOKING_STATUS_LABEL[b.status]}</Badge>
         <span className="spacer" />
         {b.enquiry_id && can('enquiries', 2) && <Link className="btn ghost small" to={`/admin/enquiries/${b.enquiry_id}`}>Enquiry</Link>}
       </div>
       {err && <div className="error">{err}</div>}
-      {msg && <div className="success">{msg}</div>}
+      {msg && <div className="success" key={msg}><Icon name="check" size={18} />{msg}</div>}
 
       <div className="a-grid side" style={{ marginTop: 12 }}>
         <div>
@@ -165,21 +190,14 @@ export function BookingDetail() {
           </div>
 
           <div className="a-panel">
-            <h3>Status</h3>
-            <div className="row" style={{ marginBottom: 12 }}>
-              {['approved', 'confirmed', 'artist_assigned', 'deposit_received', 'completed'].map((s, i) => (
-                <span key={s} className="row" style={{ gap: 6 }}>
-                  {i > 0 && <span className="muted">→</span>}
-                  <Badge kind={b.status === s ? s : undefined}>{BOOKING_STATUS_LABEL[s]}</Badge>
-                </span>
-              ))}
-            </div>
+            <h3 className="a-h3">Status<Help>Approved holds the date. Confirm once the client accepts, then record the advance and assign an artist in either order.</Help></h3>
+            <Stepper status={b.status} />
             {(manage || (isArtistOnly && next.includes('completed'))) && next.length > 0 && (
               <div className="row">
                 {next.filter((s) => manage || s === 'completed').filter((s) => s !== 'deposit_received').map((s) => (
-                  <button key={s} className={`btn small ${s === 'cancelled' ? 'ghost' : ''}`} onClick={() => setAction(s)}>{s === 'cancelled' ? 'Cancel booking' : s === 'rescheduled' ? 'Reschedule' : s === 'artist_assigned' ? 'Mark artist assigned' : `Mark ${BOOKING_STATUS_LABEL[s].toLowerCase()}`}</button>
+                  <button key={s} className={`btn small ${s === 'cancelled' ? 'danger' : s === 'rescheduled' ? 'ghost' : ''}`} onClick={() => setAction(s)}>{s === 'cancelled' ? 'Cancel booking' : s === 'rescheduled' ? 'Reschedule' : s === 'artist_assigned' ? 'Mark artist assigned' : `Mark ${BOOKING_STATUS_LABEL[s].toLowerCase()}`}</button>
                 ))}
-                {next.includes('deposit_received') && can('deposits', 3) && <button className="btn small" onClick={() => setAction('deposit')}>Record advance</button>}
+                {next.includes('deposit_received') && can('deposits', 3) && <button className="btn small" onClick={() => setAction('deposit')}><Icon name="wallet" size={16} />Record advance</button>}
               </div>
             )}
             {b.status === 'cancelled' && can('deposits', 3) && <button className="btn small" style={{ marginTop: 8 }} onClick={() => setAction('refund')}>Record refund</button>}
@@ -219,12 +237,12 @@ export function BookingDetail() {
               <h3>Client</h3>
               <p style={{ margin: 0 }}><strong>{c.name}</strong></p>
               <p className="small">{c.phone}</p>
-              <a className="btn small" href={whatsappHref(c.whatsapp_same ? c.phone : c.whatsapp || c.phone, settings?.country_dial_code, `Hi ${c.name.split(' ')[0]}! About your booking ${b.reference}: `)} target="_blank" rel="noreferrer">WhatsApp</a>
+              <a className="btn small" href={whatsappHref(c.whatsapp_same ? c.phone : c.whatsapp || c.phone, settings?.country_dial_code, `Hi ${c.name.split(' ')[0]}! About your booking ${b.reference}: `)} target="_blank" rel="noreferrer"><Icon name="chat" size={16} />WhatsApp</a>
               {b.status === 'completed' && <p className="small muted" style={{ marginTop: 10 }}>Review link: {window.location.origin}/review?ref={b.reference}</p>}
             </div>
           )}
           <div className="a-panel">
-            <h3>Artists</h3>
+            <h3 className="a-h3">Artists<Help>Assigning checks the artist's bookings and blocked dates first and lists any clash.</Help></h3>
             {assigned.length === 0 ? <p className="muted small">No artist assigned yet.</p> : assigned.map((a) => (
               <div key={a.artist_id} className="row" style={{ padding: '6px 0', borderBottom: '1px solid var(--a-line)' }}>
                 <span>{a.artist?.name}<br /><span className="small muted">{a.artist?.speciality}</span></span><span className="spacer" />
@@ -265,7 +283,7 @@ export function BookingDetail() {
       {action === 'deposit' && (
         <Modal title="Record advance" onClose={() => setAction(null)}>
           <div className="a-form">
-            <p className="small muted">Amount and method are recorded manually until payments are connected.</p>
+            <div className="notice">Amount and method are recorded by hand until payments are connected.</div>
             <div className="field"><label>Amount (₹)</label><input className="input" type="number" value={dep.amount} onChange={(e) => setDep({ ...dep, amount: e.target.value })} /></div>
             <div className="field"><label>Method</label><select className="select" value={dep.method} onChange={(e) => setDep({ ...dep, method: e.target.value })}><option value="offline">Offline (cash / UPI / bank)</option><option value="online">Online</option></select></div>
             <div className="field"><label>Note</label><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>

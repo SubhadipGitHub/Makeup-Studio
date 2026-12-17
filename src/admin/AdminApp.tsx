@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { supabase, errorText } from '../lib/supabase';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { useSite } from '../lib/site';
 import { ROLE_LABEL } from '../lib/types';
+import { Dot, Empty, Help, Icon } from '../components/ui';
 import Crud from './Crud';
 import * as R from './resources';
 import { EnquiryDetail, EnquiryList } from './Enquiries';
@@ -15,46 +16,46 @@ import Users from './Users';
 import Audit from './Audit';
 import Dashboard from './Dashboard';
 
-interface NavItem { to: string; label: string; area: string; min?: number; off?: boolean }
+interface NavItem { to: string; label: string; area: string; icon: string; min?: number; off?: boolean }
 interface NavGroup { title: string; items: NavItem[] }
 
 function useNav(): NavGroup[] {
   const { can } = useAuth();
   const { switches } = useSite();
   const groups: NavGroup[] = [
-    { title: 'Overview', items: [{ to: '/admin', label: 'Dashboard', area: 'dashboard', min: 1 }] },
+    { title: 'Overview', items: [{ to: '/admin', label: 'Dashboard', area: 'dashboard', icon: 'home', min: 1 }] },
     { title: 'Clients', items: [
-      { to: '/admin/enquiries', label: 'Enquiries', area: 'enquiries', min: 1 },
-      { to: '/admin/bookings', label: 'Bookings', area: 'bookings', min: 1 },
-      { to: '/admin/calendar', label: 'Calendar', area: 'availability', min: 1 },
-      { to: '/admin/customers', label: 'Clients', area: 'customers', min: 2 },
+      { to: '/admin/enquiries', label: 'Enquiries', area: 'enquiries', icon: 'inbox', min: 1 },
+      { to: '/admin/bookings', label: 'Bookings', area: 'bookings', icon: 'bookmark', min: 1 },
+      { to: '/admin/calendar', label: 'Calendar', area: 'availability', icon: 'calendar', min: 1 },
+      { to: '/admin/customers', label: 'Clients', area: 'customers', icon: 'users', min: 2 },
     ] },
     { title: 'Catalogue', items: [
-      { to: '/admin/services', label: 'Services', area: 'services' },
-      { to: '/admin/add-ons', label: 'Add-ons', area: 'services' },
-      { to: '/admin/templates', label: 'Package templates', area: 'packages' },
-      { to: '/admin/option-groups', label: 'Builder groups', area: 'packages' },
-      { to: '/admin/options', label: 'Builder options', area: 'packages' },
-      { to: '/admin/promotions', label: 'Promotions', area: 'promotions' },
+      { to: '/admin/services', label: 'Services', area: 'services', icon: 'sparkle' },
+      { to: '/admin/add-ons', label: 'Add-ons', area: 'services', icon: 'plus' },
+      { to: '/admin/templates', label: 'Package templates', area: 'packages', icon: 'layers' },
+      { to: '/admin/option-groups', label: 'Builder groups', area: 'packages', icon: 'grid' },
+      { to: '/admin/options', label: 'Builder options', area: 'packages', icon: 'sliders' },
+      { to: '/admin/promotions', label: 'Promotions', area: 'promotions', icon: 'percent' },
     ] },
     { title: 'Content', items: [
-      { to: '/admin/looks', label: 'Look categories', area: 'content' },
-      { to: '/admin/portfolio', label: 'Portfolio', area: 'content' },
-      { to: '/admin/pages', label: 'Pages', area: 'content' },
-      { to: '/admin/faqs', label: 'FAQs', area: 'content' },
-      { to: '/admin/reviews', label: 'Reviews', area: 'reviews' },
-      { to: '/admin/artists', label: 'Artists', area: 'artists', min: 3 },
+      { to: '/admin/looks', label: 'Look categories', area: 'content', icon: 'tag' },
+      { to: '/admin/portfolio', label: 'Portfolio', area: 'content', icon: 'image' },
+      { to: '/admin/pages', label: 'Pages', area: 'content', icon: 'file' },
+      { to: '/admin/faqs', label: 'FAQs', area: 'content', icon: 'help' },
+      { to: '/admin/reviews', label: 'Reviews', area: 'reviews', icon: 'star' },
+      { to: '/admin/artists', label: 'Artists', area: 'artists', icon: 'brush', min: 3 },
     ] },
     { title: 'Shop', items: [
-      { to: '/admin/products', label: 'Products', area: 'products', off: !switches.shop_products },
-      { to: '/admin/variants', label: 'Variants', area: 'products', off: !switches.shop_products },
-      { to: '/admin/orders', label: 'Orders', area: 'orders', off: !switches.shop_products },
+      { to: '/admin/products', label: 'Products', area: 'products', icon: 'bag', off: !switches.shop_products },
+      { to: '/admin/variants', label: 'Variants', area: 'products', icon: 'box', off: !switches.shop_products },
+      { to: '/admin/orders', label: 'Orders', area: 'orders', icon: 'receipt', off: !switches.shop_products },
     ] },
     { title: 'Studio', items: [
-      { to: '/admin/settings', label: 'Branding & settings', area: 'settings' },
-      { to: '/admin/switches', label: 'Feature switches', area: 'switches' },
-      { to: '/admin/users', label: 'Team & access', area: 'users', min: 3 },
-      { to: '/admin/audit', label: 'Audit history', area: 'audit' },
+      { to: '/admin/settings', label: 'Branding & settings', area: 'settings', icon: 'palette' },
+      { to: '/admin/switches', label: 'Feature switches', area: 'switches', icon: 'toggle' },
+      { to: '/admin/users', label: 'Team & access', area: 'users', icon: 'shield', min: 3 },
+      { to: '/admin/audit', label: 'Audit history', area: 'audit', icon: 'clock' },
     ] },
   ];
   return groups.map((g) => ({ ...g, items: g.items.filter((i) => can(i.area, i.min ?? 2)) })).filter((g) => g.items.length);
@@ -63,13 +64,14 @@ function useNav(): NavGroup[] {
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const nav = useNav();
   return (
-    <nav>
+    <nav className="a-nav" aria-label="Admin">
       {nav.map((g) => (
-        <div key={g.title}>
+        <div key={g.title} className="a-nav-group">
           <div className="grp">{g.title}</div>
           {g.items.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === '/admin'} onClick={onNavigate}>
-              {i.label}{i.off && <span className="off">Off</span>}
+              <Icon name={i.icon} size={17} /><span className="a-nav-label">{i.label}</span>
+              {i.off && <span className="off" title="Switched off on the public site">Off</span>}
             </NavLink>
           ))}
         </div>
@@ -78,52 +80,82 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** A row of vanity bulbs that light in sequence: the studio signature, carried into the admin. */
+export function Bulbs({ n = 7 }: { n?: number }) {
+  return <div className="a-bulbs" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>;
+}
+
 function AdminWordmark() {
   const { settings } = useSite();
   return (
     <Link to="/admin" className="wordmark" style={{ textDecoration: 'none' }}>
       <span className="wm1">{settings?.wordmark_primary ?? 'Studio'}</span>
-      <span className="wm2"> Admin</span>
+      <span className="wm2">Studio admin</span>
     </Link>
   );
 }
 
-function Shell({ children }: { children: ReactNode }) {
-  const { staff, signOut, can } = useAuth();
-  const [more, setMore] = useState(false);
-  const loc = useLocation();
-  useEffect(() => { setMore(false); }, [loc.pathname]);
-  const who = (
-    <div className="small" style={{ marginTop: 24, color: '#a89a93' }}>
-      {staff?.name || staff?.email}<br />{staff?.roles.map((r) => ROLE_LABEL[r]).join(', ')}
-      <div className="row" style={{ marginTop: 8 }}>
-        <Link to="/" style={{ color: '#d9cfc9', padding: 0 }}>View site</Link>
-        <button className="link" style={{ color: '#d9cfc9' }} onClick={() => void signOut()}>Sign out</button>
+const initials = (s?: string | null) => (s ?? '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
+
+function UserCard() {
+  const { staff, signOut } = useAuth();
+  return (
+    <div className="a-user">
+      <span className="a-avatar" aria-hidden="true">{initials(staff?.name || staff?.email)}</span>
+      <div className="a-user-text">
+        <strong>{staff?.name || staff?.email}</strong>
+        <span>{staff?.roles.map((r) => ROLE_LABEL[r]).join(', ')}</span>
+      </div>
+      <div className="a-user-actions">
+        <Link to="/" className="a-icon-btn" title="View site" aria-label="View site"><Icon name="external" size={16} /></Link>
+        <button className="a-icon-btn" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}><Icon name="logout" size={16} /></button>
       </div>
     </div>
   );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  const { can } = useAuth();
+  const [more, setMore] = useState(false);
+  const loc = useLocation();
+  useEffect(() => { setMore(false); }, [loc.pathname]);
+  useEffect(() => {
+    if (!more) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMore(false); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [more]);
   return (
     <div className="admin">
-      <aside className="a-side"><AdminWordmark /><NavLinks />{who}</aside>
-      <div>
-        <div className="a-topbar"><AdminWordmark /><span className="spacer" /><button className="link" style={{ color: '#fff' }} onClick={() => setMore(true)}>Menu</button></div>
-        <main className="a-main" id="main">{children}</main>
+      <aside className="a-side"><Bulbs /><AdminWordmark /><NavLinks /><UserCard /></aside>
+      <div className="a-body">
+        <div className="a-topbar">
+          <AdminWordmark /><span className="spacer" />
+          <button className="a-icon-btn" onClick={() => setMore(true)} aria-label="Open menu"><Icon name="menu" size={20} /></button>
+        </div>
+        <main className="a-main" id="main"><div className="a-page" key={loc.pathname}>{children}</div></main>
       </div>
       <nav className="a-bottom" aria-label="Quick">
-        <NavLink to="/admin" end>Home</NavLink>
-        {can('enquiries', 1) ? <NavLink to="/admin/enquiries">Enquiries</NavLink> : <span />}
-        {can('availability', 1) ? <NavLink to="/admin/calendar">Calendar</NavLink> : <span />}
-        <button onClick={() => setMore(true)}>More</button>
+        <NavLink to="/admin" end><Icon name="home" size={20} /><span>Home</span></NavLink>
+        {can('enquiries', 1) ? <NavLink to="/admin/enquiries"><Icon name="inbox" size={20} /><span>Enquiries</span></NavLink> : <span />}
+        {can('availability', 1) ? <NavLink to="/admin/calendar"><Icon name="calendar" size={20} /><span>Calendar</span></NavLink> : <span />}
+        <button onClick={() => setMore(true)} aria-expanded={more}><Icon name="grid" size={20} /><span>More</span></button>
       </nav>
       {more && (
-        <div className="a-more" role="dialog" aria-label="Menu">
-          <div className="row"><AdminWordmark /><span className="spacer" /><button className="x" style={{ color: '#fff' }} onClick={() => setMore(false)} aria-label="Close">×</button></div>
-          <div className="a-side" style={{ display: 'block', position: 'static', height: 'auto', padding: 0 }}><NavLinks onNavigate={() => setMore(false)} />{who}</div>
-        </div>
+        <>
+          <div className="a-more-back" onClick={() => setMore(false)} />
+          <div className="a-more" role="dialog" aria-modal="true" aria-label="Menu">
+            <div className="row"><AdminWordmark /><span className="spacer" /><button className="a-icon-btn" onClick={() => setMore(false)} aria-label="Close menu"><Icon name="close" size={20} /></button></div>
+            <NavLinks onNavigate={() => setMore(false)} />
+            <UserCard />
+          </div>
+        </>
       )}
     </div>
   );
 }
+
+const MODE_TITLE = { signin: 'Welcome back', signup: 'Join the team', magic: 'Sign in by email', reset: 'Reset your password' } as const;
 
 function Login() {
   const { settings } = useSite();
@@ -135,6 +167,7 @@ function Login() {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const redirect = `${window.location.origin}/admin`;
+  const switchMode = (m: typeof mode) => { setMode(m); setErr(null); setMsg(null); };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null); setMsg(null); setBusy(true);
@@ -161,27 +194,36 @@ function Login() {
   };
 
   return (
-    <div className="admin" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', padding: 20, gridTemplateColumns: '1fr' }}>
-      <form onSubmit={submit} className="a-panel a-form" style={{ width: 'min(100%, 400px)' }}>
-        <div style={{ textAlign: 'center' }}>
-          <div className="wordmark" style={{ justifyContent: 'center' }}><span className="wm1">{settings?.wordmark_primary ?? 'Studio'}</span> <span className="wm2">{settings?.wordmark_secondary}</span></div>
-          <p className="small muted">Studio admin</p>
+    <div className="a-login">
+      <form onSubmit={submit} className="a-login-card a-form">
+        <Bulbs n={9} />
+        <div className="a-login-head">
+          <div className="wordmark"><span className="wm1">{settings?.wordmark_primary ?? 'Studio'}</span><span className="wm2">{settings?.wordmark_secondary}</span></div>
+          <h1 key={mode}>{MODE_TITLE[mode]}</h1>
         </div>
         {err && <div className="error">{err}</div>}
-        {msg && <div className="success">{msg}</div>}
-        {mode === 'signup' && <div className="field"><label>Your name</label><input className="input" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>}
-        <div className="field"><label>Email</label><input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
+        {msg && <div className="success"><Icon name="check" size={18} />{msg}</div>}
+        {mode === 'signup' && <div className="field"><label htmlFor="l-name">Your name</label><input id="l-name" className="input" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>}
+        <div className="field"><label htmlFor="l-email">Email</label><input id="l-email" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
         {(mode === 'signin' || mode === 'signup') && (
-          <div className="field"><label>Password</label><input className="input" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} /></div>
+          <div className="field">
+            <div className="label-row"><label htmlFor="l-pw">Password</label>{mode === 'signup' && <Help>At least 8 characters.</Help>}</div>
+            <input id="l-pw" className="input" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
+          </div>
         )}
-        <button className="btn" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send link'}</button>
-        <div className="row small" style={{ justifyContent: 'center' }}>
-          {mode !== 'signin' && <button type="button" className="link" onClick={() => setMode('signin')}>Sign in with password</button>}
-          {mode !== 'magic' && <button type="button" className="link" onClick={() => setMode('magic')}>Email me a link</button>}
-          {mode !== 'reset' && <button type="button" className="link" onClick={() => setMode('reset')}>Forgot password</button>}
-          {mode !== 'signup' && <button type="button" className="link" onClick={() => setMode('signup')}>New team member</button>}
+        <button className="btn block" disabled={busy}>{busy && <span className="spin" aria-hidden="true" />}{busy ? 'Please wait' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send link'}</button>
+        <div className="a-login-links">
+          {mode !== 'signin' && <button type="button" className="link" onClick={() => switchMode('signin')}>Sign in with password</button>}
+          {mode !== 'magic' && <button type="button" className="link" onClick={() => switchMode('magic')}>Email me a link</button>}
+          {mode !== 'reset' && <button type="button" className="link" onClick={() => switchMode('reset')}>Forgot password</button>}
+          {mode !== 'signup' && (
+            <span className="row" style={{ gap: 2 }}>
+              <button type="button" className="link" onClick={() => switchMode('signup')}>New team member</button>
+              <Help>Create an account, then ask the studio owner to give you a role under Team &amp; access.</Help>
+            </span>
+          )}
         </div>
-        <Link to="/" className="small center muted">← Back to the website</Link>
+        <Link to="/" className="a-login-back"><Icon name="chevL" size={14} /> Back to the website</Link>
       </form>
     </div>
   );
@@ -200,9 +242,9 @@ function SetPassword() {
     <form onSubmit={save} className="a-panel a-form" style={{ maxWidth: 420 }}>
       <h3>Set a new password</h3>
       {err && <div className="error">{err}</div>}
-      {msg ? <div className="success">{msg} <Link to="/admin">Continue</Link></div> : (
+      {msg ? <div className="success"><Icon name="check" size={18} />{msg} <Link to="/admin">Continue</Link></div> : (
         <>
-          <div className="field"><label>New password</label><input className="input" type="password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></div>
+          <div className="field"><div className="label-row"><label htmlFor="sp-pw">New password</label><Help>At least 8 characters.</Help></div><input id="sp-pw" className="input" type="password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></div>
           <button className="btn small">Save</button>
         </>
       )}
@@ -220,19 +262,24 @@ function NoAccess() {
     const { error } = await supabase.rpc('claim_first_admin');
     if (error) setErr(errorText(error)); else await refresh();
   };
+  const off = Boolean(staff && !staff.active);
   return (
-    <div className="admin" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', padding: 20, gridTemplateColumns: '1fr' }}>
-      <div className="a-panel a-form" style={{ width: 'min(100%, 440px)' }}>
-        <h3>Signed in as {staff?.email}</h3>
+    <div className="a-login">
+      <div className="a-login-card a-form">
+        <Bulbs n={9} />
+        <div className="a-login-head">
+          <span className="a-state"><Dot tone={off ? 'bad' : bootstrap ? 'ok' : 'warn'} pulse={!off} />{off ? 'Access off' : bootstrap ? 'Setup' : 'Waiting for access'}</span>
+          <h1>Signed in as {staff?.email}</h1>
+        </div>
         {err && <div className="error">{err}</div>}
-        {staff && !staff.active ? <p>Your access has been turned off. Ask the studio owner if this is a mistake.</p>
+        {off ? <p>Your access has been turned off. Ask the studio owner if this is a mistake.</p>
           : bootstrap ? (
             <>
               <p>No administrator has been set up yet. As the first person here you can become the Super Administrator.</p>
-              <button className="btn" onClick={claim}>Become administrator</button>
+              <button className="btn block" onClick={claim}>Become administrator</button>
             </>
-          ) : <p>Your account has been created but has no access yet. Ask the studio owner to give you a role under Team & access.</p>}
-        <button className="btn ghost small" onClick={() => void signOut()}>Sign out</button>
+          ) : <p>Your account has been created but has no access yet. Ask the studio owner to give you a role under Team &amp; access.</p>}
+        <button className="btn ghost small" onClick={() => void signOut()}><Icon name="logout" size={16} />Sign out</button>
       </div>
     </div>
   );
@@ -240,14 +287,14 @@ function NoAccess() {
 
 function Gate({ area, min = 2, children }: { area: string; min?: number; children: ReactNode }) {
   const { can } = useAuth();
-  return can(area, min) ? <>{children}</> : <div className="empty">You don't have access to this area.</div>;
+  return can(area, min) ? <>{children}</> : <Empty icon="shield">You don't have access to this area.</Empty>;
 }
 
 function AdminRoutes() {
   const { ready, session, staff, perms } = useAuth();
   const loc = useLocation();
   useEffect(() => { document.title = 'Admin'; const m = document.querySelector("meta[name='robots']"); if (!m) { const r = document.createElement('meta'); r.name = 'robots'; r.content = 'noindex'; document.head.appendChild(r); } }, []);
-  if (!ready) return <div className="loading" style={{ minHeight: '100vh' }}>Loading…</div>;
+  if (!ready) return <div className="a-login" role="status" aria-label="Loading"><Bulbs n={9} /></div>;
   if (!session) return <Login />;
   if (!staff || !staff.active || Object.keys(perms).length === 0) return <NoAccess />;
   const resetting = new URLSearchParams(loc.search).has('reset');

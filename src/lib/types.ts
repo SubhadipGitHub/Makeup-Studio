@@ -32,6 +32,9 @@ export interface StudioSettings {
   hero_image_url: string | null;
   portrait_image_url: string | null;
   portrait_is_illustration?: boolean;
+  site_url?: string | null;
+  share_image_url?: string | null;
+  notification_sender?: string | null;
   logo_url: string | null;
   colors: Colors;
   fonts: Partial<{ display: string; body: string; local: string }>;

@@ -52,6 +52,7 @@ const SECTIONS: Section[] = [
       { name: 'enquiry_ack_message', label: 'Message shown after an enquiry is sent', type: 'textarea', full: true },
       { name: 'reference_prefix', label: 'Reference prefix', type: 'text', help: '2–5 capital letters, e.g. MMA' },
       { name: 'daily_booking_capacity', label: 'Bookings per day before a date shows “please ask”', type: 'number' },
+      { name: 'notification_sender', label: 'Send new-enquiry emails from', type: 'text', help: 'An address on the domain verified in Resend, e.g. enquiries@yourdomain.com. Who receives them is set per person under Team & access.' },
     ],
   },
   {
@@ -66,10 +67,12 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    title: 'Search engines',
+    title: 'Search engines & link previews',
     fields: [
       { name: 'seo_title', label: 'Page title', type: 'text', full: true },
       { name: 'seo_description', label: 'Description', type: 'textarea', full: true },
+      { name: 'site_url', label: 'Website address', type: 'text', full: true, help: 'e.g. https://www.yourstudio.com. Used for the "Open in admin" link in enquiry emails.' },
+      { name: 'share_image_url', label: 'Link preview image (1200 × 630, authentic photos only)', type: 'image', help: 'Shown when the site is shared on WhatsApp or social media. The home hero photo is used if blank. Previews update after the next deploy.' },
     ],
   },
 ];

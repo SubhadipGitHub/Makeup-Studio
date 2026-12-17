@@ -165,3 +165,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   inventory_manager: 'Inventory Manager',
   content_manager: 'Content Manager',
 };
+
+/** The privacy notice, a content page. */
+export const PRIVACY_PATH = '/info/privacy-policy';

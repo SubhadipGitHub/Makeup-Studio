@@ -102,9 +102,20 @@ export function CustomerDetail() {
     if (error) setErr(errorText(error)); else { setMsg('Saved'); setC({ ...c, ...edit }); }
   };
   const forget = async () => {
-    if (!window.confirm(`Permanently delete ${c.name}'s personal data? Enquiries and bookings are kept but anonymised. This cannot be undone.`)) return;
+    if (!window.confirm(`Permanently delete ${c.name}'s personal data?\n\nTheir client record, messages, notes, addresses, reviews and draft invoices are deleted. Issued invoices are kept, because GST law requires it. The activity log keeps a copy for one year, then that is cleared too.\n\nThis cannot be undone.`)) return;
     const { error } = await supabase.rpc('forget_customer', { p_customer: c.id });
     if (error) setErr(errorText(error)); else nav('/admin/customers');
+  };
+  const downloadData = async () => {
+    setErr(null);
+    const { data, error } = await supabase.rpc('customer_data_export', { p_customer: c.id });
+    if (error) { setErr(errorText(error)); return; }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${c.name.replace(/[^\w-]+/g, '-').toLowerCase()}-data-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   };
   const wa = c.whatsapp_same ? c.phone : c.whatsapp || c.phone;
   const editable = can('customers', 3);
@@ -164,8 +175,11 @@ export function CustomerDetail() {
           {can('customers', 4) && (
             <div className="a-panel">
               <h3>Privacy</h3>
-              <p className="small muted">For a client's request to delete their data. Their messages and addresses are removed from enquiries, and the client record is deleted. Logged in the audit history.</p>
-              <button className="btn ghost small" onClick={forget}>Delete personal data</button>
+              <p className="small muted">For a client's request to see or delete their data. Answer within 90 days; both actions are recorded in the activity log.</p>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn ghost small" onClick={downloadData}>Download their data</button>
+                <button className="btn ghost small" onClick={forget}>Delete personal data</button>
+              </div>
             </div>
           )}
         </div>

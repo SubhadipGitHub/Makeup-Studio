@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, whatsappHref, telHref } from '../lib/format
 import { ENQUIRY_STATUSES, ENQUIRY_STATUS_LABEL } from '../lib/types';
 import { ASkel, Badge, Modal, type Row } from './Crud';
 import { Empty, Help, Icon } from '../components/ui';
+import { CustomerEmailNote } from './Bookings';
 
 const TYPE_LABEL: Record<string, string> = { booking: 'Booking', package: 'Package', masterclass: 'Masterclass', general: 'General' };
 
@@ -257,6 +258,7 @@ export function EnquiryDetail() {
             <div className="notice">The booking starts as <strong>Approved</strong>: the date shows as held and you can share the quote. Confirm it once the client accepts.</div>
             <div className="field"><label>Event date</label><input className="input" type="date" value={eventDate} onChange={(ev) => setEventDate(ev.target.value)} /></div>
             <div className="field"><label>Quoted amount (₹, optional)</label><input className="input" type="number" value={quoted} onChange={(ev) => setQuoted(ev.target.value)} /></div>
+            <CustomerEmailNote email={c?.email as string | undefined} what="the approval (“Your date is available — a quote is on its way”)" />
             <button className="btn small" onClick={doConvert}>Create booking</button>
           </div>
         </Modal>

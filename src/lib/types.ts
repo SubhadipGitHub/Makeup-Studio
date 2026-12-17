@@ -36,6 +36,7 @@ export interface StudioSettings {
   share_image_url?: string | null;
   notification_sender?: string | null;
   send_enquiry_confirmation?: boolean;
+  send_booking_status_emails?: boolean;
   logo_url: string | null;
   colors: Colors;
   fonts: Partial<{ display: string; body: string; local: string }>;

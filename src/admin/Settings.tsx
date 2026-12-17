@@ -53,7 +53,8 @@ const SECTIONS: Section[] = [
       { name: 'reference_prefix', label: 'Reference prefix', type: 'text', help: '2–5 capital letters, e.g. MMA' },
       { name: 'daily_booking_capacity', label: 'Bookings per day before a date shows “please ask”', type: 'number' },
       { name: 'send_enquiry_confirmation', label: 'Email customers a confirmation', type: 'bool', help: 'Customers who give an email address get a short receipt with their reference and your WhatsApp number. It never repeats their message.' },
-      { name: 'notification_sender', label: 'Send enquiry emails from', type: 'text', help: 'An address on the domain verified in Resend, e.g. enquiries@yourdomain.com. Who on the team receives new-enquiry emails is set per person under Team & access. Customer replies go to the Contact email, if set.' },
+      { name: 'send_booking_status_emails', label: 'Email customers when their booking status changes', type: 'bool', help: 'Approved, confirmed, artist assigned, advance received, rescheduled, cancelled and completed. Staff notes and cancellation reasons are never included.' },
+      { name: 'notification_sender', label: 'Send customer and team emails from', type: 'text', help: 'An address on the domain verified in Resend, e.g. enquiries@yourdomain.com. Who on the team receives new-enquiry emails is set per person under Team & access. Customer replies go to the Contact email, if set.' },
     ],
   },
   {

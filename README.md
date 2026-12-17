@@ -56,8 +56,9 @@ and the before/after rows. Logins, exports and data-deletion requests go through
 ```
 supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 functions · 0004 platform seed · 0005 hardening
                        0006 public RPC hardening · 0007 portrait illustration flag · 0008 enquiry email, link previews
-                       0009 customer confirmation switch
+                       0009 customer confirmation switch · 0010 booking status emails
 supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
+                       notify-booking: emails the customer when their booking status changes
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
 src/lib/               supabase client, site/branding context, auth/permissions, formatting
 src/components/        layout, enquiry form, shared UI
@@ -107,6 +108,13 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
      address comes from an anonymous form, it never repeats the customer's message, venue or
      package text, and an address gets at most three a day. Replies go to the Contact **Email**
      if set; otherwise the email says replies aren't read and points to WhatsApp.
+   - Booking status emails: deploy `notify-booking` the same way and add
+     `select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notify-booking', 'notify_booking_url');`.
+     Customers with an email address are told when a booking is approved, confirmed, gets an
+     artist, has its advance recorded (with the amount), is rescheduled, cancelled or completed
+     (with a link to leave a review). Staff notes and cancellation reasons are never sent, and the
+     status dialogs in admin say whether the client will be emailed. Settings → **Email customers
+     when their booking status changes** turns it off.
    - Each attempt is recorded in `notifications` (channel `email`): `sent`, `failed` with the
      Resend error, or `not_connected` listing what's missing. Failed attempts can be retried by
      calling the function again with the enquiry id.
@@ -140,7 +148,7 @@ npm run build                # typecheck + production build
 
 - WhatsApp handoff uses click-to-chat links. The WhatsApp Business API and SMS aren't connected;
   the `notifications` table records those as `not_connected`. Customers who give an email get an
-  enquiry confirmation; there are no emails about booking status changes.
+  enquiry confirmation and booking status emails; those without one hear only by WhatsApp or phone.
 - Booking tracking (when switched on) checks the reference plus phone number. There is no
   OTP because SMS isn't connected.
 - The public RPCs (`submit_enquiry`, `save_package`, `track_enquiry`, `submit_review`) are
@@ -149,5 +157,5 @@ npm run build                # typecheck + production build
   WAF rules or a captcha.
 - Emails sent: Supabase Auth (sign-up, magic link, password reset) through the custom SMTP sender,
   and new website enquiries (to the team, and a confirmation to the customer) through the
-  `notify-enquiry` function. Booking changes are not emailed.
+  `notify-enquiry` function, and booking status changes to the customer through `notify-booking`.
 - Payments are recorded manually (amount and method); there is no payment gateway.

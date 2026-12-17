@@ -100,6 +100,17 @@ export function BookingList() {
   );
 }
 
+/** Tells staff whether a status change will email the client, so nothing goes out by surprise. */
+export function CustomerEmailNote({ email, what = 'this change' }: { email?: string | null; what?: string }) {
+  const { settings } = useSite();
+  if (settings?.send_booking_status_emails === false) return null;
+  return (
+    <span className="hint">
+      {email ? <>The client ({email}) gets an email about {what}. Notes stay internal.</> : <>The client has no email address, so they won't be emailed about {what}.</>}
+    </span>
+  );
+}
+
 export function BookingDetail() {
   const { id } = useParams();
   const { can } = useAuth();
@@ -276,6 +287,7 @@ export function BookingDetail() {
             {action === 'cancelled' && <div className="notice">Cancellation is handled as a refund of the advance, per the refund terms shared at booking. Record the refund after cancelling.</div>}
             {action === 'rescheduled' && <div className="field"><label>New date *</label><input className="input" type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} /><span className="hint">The old date is kept in history. Confirm again once the client agrees.</span></div>}
             <div className="field"><label>{action === 'cancelled' ? 'Reason *' : 'Note (optional)'}</label><textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+            <CustomerEmailNote email={c?.email as string | undefined} />
             <button className="btn small" onClick={() => changeStatus(action)}>Confirm</button>
           </div>
         </Modal>
@@ -287,6 +299,7 @@ export function BookingDetail() {
             <div className="field"><label>Amount (₹)</label><input className="input" type="number" value={dep.amount} onChange={(e) => setDep({ ...dep, amount: e.target.value })} /></div>
             <div className="field"><label>Method</label><select className="select" value={dep.method} onChange={(e) => setDep({ ...dep, method: e.target.value })}><option value="offline">Offline (cash / UPI / bank)</option><option value="online">Online</option></select></div>
             <div className="field"><label>Note</label><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+            {['confirmed', 'artist_assigned'].includes(b.status) && <CustomerEmailNote email={c?.email as string | undefined} what="the advance, including the amount" />}
             <button className="btn small" onClick={() => run(() => supabase.rpc('record_deposit', { p_booking: b.id, p_amount: dep.amount === '' ? null : Number(dep.amount), p_method: dep.method, p_note: note || null }) as never, 'Advance recorded')}>Save</button>
           </div>
         </Modal>

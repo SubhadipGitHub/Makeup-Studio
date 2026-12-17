@@ -55,6 +55,8 @@ and the before/after rows. Logins, exports and data-deletion requests go through
 
 ```
 supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 functions · 0004 platform seed · 0005 hardening
+                       0006 public RPC hardening · 0007 portrait illustration flag · 0008 enquiry email, link previews
+supabase/functions/    notify-enquiry: emails the team when a website enquiry arrives (Resend)
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
 src/lib/               supabase client, site/branding context, auth/permissions, formatting
 src/components/        layout, enquiry form, shared UI
@@ -89,6 +91,24 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
    - Raise the hourly email limit under Authentication → Rate Limits if you invite several
      people at once, then send yourself a password reset from `/admin` to confirm delivery.
 7. Invite everyone else the same way and give them roles under Team & access.
+8. New-enquiry emails to the team (optional; without them enquiries still arrive in the admin and
+   by WhatsApp):
+   - Deploy the function: `supabase functions deploy notify-enquiry --no-verify-jwt`. It only takes
+     an enquiry id and sends at most one email per enquiry, so it needs no caller token.
+   - Supabase → Edge Functions → Secrets: add `RESEND_API_KEY` (a Resend key with sending access,
+     restricted to your domain).
+   - Point the database trigger at the function, in the SQL editor:
+     `select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notify-enquiry', 'notify_enquiry_url');`
+   - Admin → Settings: set **Send new-enquiry emails from** (an address on the Resend domain) and
+     **Website address**. Under Team & access, each person's **Email new website enquiries**
+     switch decides who gets them; only active people whose role can see enquiries are emailed.
+   - Each attempt is recorded in `notifications` (channel `email`): `sent`, `failed` with the
+     Resend error, or `not_connected` listing what's missing. Failed attempts can be retried by
+     calling the function again with the enquiry id.
+9. Link previews (WhatsApp, Facebook and others) are written into `index.html` at build time from
+   Settings → Search engines & link previews. Set a 1200 × 630 **Link preview image** (the home
+   hero photo is used if blank), then redeploy on Vercel for changes to show. Every page shares
+   the same preview, and apps cache previews for a while; Facebook's Sharing Debugger refreshes it.
 
 ## Development
 
@@ -113,14 +133,16 @@ npm run build                # typecheck + production build
 
 ## Known limitations
 
-- WhatsApp handoff uses click-to-chat links. The WhatsApp Business API, SMS and email
-  notifications are not connected; the `notifications` table records them as `not_connected`.
+- WhatsApp handoff uses click-to-chat links. The WhatsApp Business API and SMS aren't connected;
+  the `notifications` table records those as `not_connected`. Customers get no email
+  confirmation; only the team is emailed about new enquiries.
 - Booking tracking (when switched on) checks the reference plus phone number. There is no
   OTP because SMS isn't connected.
 - The public RPCs (`submit_enquiry`, `save_package`, `track_enquiry`, `submit_review`) are
   rate limited per connection, and enquiries also per phone number (`rate_limit()` in
   migration 0006). There is no captcha; if spam gets past the limits, add Vercel/Cloudflare
   WAF rules or a captcha.
-- Only Supabase Auth emails (sign-up, magic link, password reset) are sent, through the
-  custom SMTP sender. Enquiry and booking notifications are not emailed.
+- Emails sent: Supabase Auth (sign-up, magic link, password reset) through the custom SMTP sender,
+  and new website enquiries to the team through the `notify-enquiry` function. Booking changes
+  are not emailed.
 - Payments are recorded manually (amount and method); there is no payment gateway.

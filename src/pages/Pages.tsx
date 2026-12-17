@@ -5,7 +5,7 @@ import { supabase, errorText } from '../lib/supabase';
 import { formatDate, formatDateTime } from '../lib/format';
 import { Markdown } from '../lib/markdown';
 import { BOOKING_STATUS_CUSTOMER, BOOKING_STATUS_LABEL, type ContentPage, type PortfolioItem, type Review } from '../lib/types';
-import { ContactButtons, Dot, Empty, FaqList, Help, Icon, Loading, Local, OwnerPortrait, PageHead, Photo, type Tone } from '../components/ui';
+import { ContactButtons, Dot, Empty, FaqList, Help, Icon, Loading, Local, OwnerPortrait, PageHead, SocialLinks, Photo, type Tone } from '../components/ui';
 import EnquiryForm, { type SentState } from '../components/EnquiryForm';
 
 function usePage(slug: string) {
@@ -97,6 +97,7 @@ export function About() {
               <Link className="btn" to="/book">{settings.booking_cta_label} <Icon name="arrow" /></Link>
               {hasArtists && <Link className="btn ghost" to="/artists">Our artists</Link>}
             </div>
+            <SocialLinks only={['instagram', 'youtube']} className="on-light" />
           </div>
         </div>
       </section>

@@ -471,9 +471,23 @@ button.link { border: 0; border-radius: 0; padding: 0 0 1px; font: inherit; curs
 .site-footer .wordmark .wm2 { color: var(--gold-hi); }
 .footer-grid { display: grid; gap: 32px; grid-template-columns: 1fr 1fr; }
 .footer-grid > :first-child { grid-column: 1 / -1; }
-@media (min-width: 800px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } .footer-grid > :first-child { grid-column: auto; } }
+.footer-follow { grid-column: 1 / -1; }
+@media (min-width: 800px) { .footer-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } .footer-grid > :first-child, .footer-follow { grid-column: auto; } }
 .footer-grid h4 { font-family: var(--font-body); text-transform: uppercase; letter-spacing: .16em; font-size: .7rem; color: var(--gold-hi); margin-bottom: 14px; }
 .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.socials, .footer-grid ul.socials { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.social {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid var(--soc-line); color: var(--soc-fg); background: transparent;
+  transition: background-color .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease), transform .25s var(--ease);
+}
+.social:hover, .social:focus-visible { background: var(--soc-hover-bg); color: var(--soc-hover-fg); border-color: var(--soc-hover-bg); transform: translateY(-2px); }
+.socials.on-dark { --soc-line: rgb(255 255 255 / .28); --soc-fg: #fff; --soc-hover-bg: var(--gold-hi); --soc-hover-fg: var(--text); }
+.site-footer .socials .social { width: 40px; height: 40px; color: var(--soc-fg); }
+.site-footer .socials { gap: 8px; }
+.site-footer .socials .social:hover, .site-footer .socials .social:focus-visible { color: var(--soc-hover-fg); }
+.socials.on-light { --soc-line: color-mix(in srgb, var(--primary) 30%, transparent); --soc-fg: var(--primary); --soc-hover-bg: var(--primary); --soc-hover-fg: #fff; margin-top: 22px; }
+@media (prefers-reduced-motion: reduce) { .social:hover, .social:focus-visible { transform: none; } }
 .footer-bottom { border-top: 1px solid rgb(255 255 255 / .12); margin-top: 40px; padding-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; font-size: .8rem; }
 
 /* Floating mobile bar */

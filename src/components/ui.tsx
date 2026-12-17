@@ -192,13 +192,26 @@ export function Local({ text, as: Tag = 'p', className = '' }: { text?: string |
 }
 
 /** Real photo, or a typographic monogram while no authentic photo has been supplied. */
-export function Photo({ src, alt, className = '', ratio = 'ratio-portrait', dark, initial }: { src?: string | null; alt?: string | null; className?: string; ratio?: string; dark?: boolean; initial?: string }) {
+export function Photo({ src, alt, className = '', ratio = 'ratio-portrait', dark, initial, note }: { src?: string | null; alt?: string | null; className?: string; ratio?: string; dark?: boolean; initial?: string; note?: string }) {
   const { settings } = useSite();
   const letter = (initial ?? settings?.wordmark_primary ?? 'S').charAt(0);
   return (
     <div className={`frame ${ratio} ${className}`}>
       {src ? <img src={src} alt={alt ?? ''} loading="lazy" decoding="async" /> : <div className={`monogram${dark ? ' dark' : ''}`} aria-hidden="true"><span>{letter}</span></div>}
+      {src && note && <span className="frame-note">{note}</span>}
     </div>
+  );
+}
+
+/** The owner's portrait. Labelled as an illustration when the studio marks it as one. */
+export function OwnerPortrait() {
+  const { settings } = useSite();
+  if (!settings) return null;
+  const name = settings.owner_display_name;
+  const illustration = !!settings.portrait_is_illustration && !!settings.portrait_image_url;
+  return (
+    <Photo src={settings.portrait_image_url} alt={illustration ? `Illustration of ${name}` : `Portrait of ${name}`}
+      ratio="ratio-tall" className="arch" note={illustration ? 'Illustration' : undefined} />
   );
 }
 

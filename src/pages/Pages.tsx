@@ -5,7 +5,7 @@ import { supabase, errorText } from '../lib/supabase';
 import { formatDate, formatDateTime } from '../lib/format';
 import { Markdown } from '../lib/markdown';
 import { BOOKING_STATUS_CUSTOMER, BOOKING_STATUS_LABEL, type ContentPage, type PortfolioItem, type Review } from '../lib/types';
-import { ContactButtons, Dot, Empty, FaqList, Help, Icon, Loading, Local, PageHead, Photo, type Tone } from '../components/ui';
+import { ContactButtons, Dot, Empty, FaqList, Help, Icon, Loading, Local, OwnerPortrait, PageHead, Photo, type Tone } from '../components/ui';
 import EnquiryForm, { type SentState } from '../components/EnquiryForm';
 
 function usePage(slug: string) {
@@ -86,7 +86,7 @@ export function About() {
     <>
       <section className="section">
         <div className="wrap split">
-          <div className="artist-photo"><Photo src={settings.portrait_image_url} alt={`Portrait of ${settings.owner_display_name}`} ratio="ratio-tall" className="arch" /></div>
+          <div className="artist-photo"><OwnerPortrait /></div>
           <div className="rise">
             <div className="eyebrow">About the artist</div>
             <h1>{page?.title ?? settings.owner_display_name}</h1>

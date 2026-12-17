@@ -24,6 +24,7 @@ const SECTIONS: Section[] = [
       { name: 'logo_url', label: 'Logo image (optional — the wordmark is used if blank)', type: 'image' },
       { name: 'hero_image_url', label: 'Home hero photo (authentic photos only)', type: 'image' },
       { name: 'portrait_image_url', label: 'Owner portrait (authentic photo only)', type: 'image' },
+      { name: 'portrait_is_illustration', label: 'Portrait is an illustration, not a photo', type: 'bool', help: 'Shows an "Illustration" label on the portrait. Turn it off once you upload a real photo.' },
     ],
   },
   {
@@ -126,7 +127,7 @@ export function Branding() {
               {sec.fields.map((f) => (
                 <div key={f.name} style={f.full ? { gridColumn: '1 / -1' } : undefined}>
                   {f.type === 'bool' ? (
-                    <label className="a-switch-line"><Toggle checked={!!s[f.name]} onChange={(v) => set(f.name, v)} disabled={!editable} label={f.label} /><span>{f.label}</span></label>
+                    <label className="a-switch-line"><Toggle checked={!!s[f.name]} onChange={(v) => set(f.name, v)} disabled={!editable} label={f.label} /><span>{f.label}</span>{f.help && <Help>{f.help}</Help>}</label>
                   ) : (
                     <FieldInput field={f} value={s[f.name]} onChange={(v) => set(f.name, f.type === 'number' ? (v === '' || v == null ? 1 : Number(v)) : v)} folder="brand" disabled={!editable} />
                   )}

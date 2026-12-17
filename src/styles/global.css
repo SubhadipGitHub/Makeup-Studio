@@ -926,6 +926,29 @@ table.t tr.st-new td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
 @media (max-width: 799px) { .a-top .input, .a-top .select { max-width: none !important; flex: 1 1 140px; } .a-top h1 { flex: 0 1 auto; } }
 
 /* ---------------------------------------------------------------------------
+   Reviews (website and Google)
+   --------------------------------------------------------------------------- */
+.review { margin: 0; border-radius: var(--r-lg); background: var(--bg); border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; break-inside: avoid; }
+.section:not(.bg-alt) .review { background: var(--bg-alt); }
+.review-photo { display: block; width: 100%; aspect-ratio: 4 / 5; max-height: 460px; object-fit: cover; object-position: 50% 22%; background: var(--line); }
+.grid:has(> .review) { align-items: start; }
+.review.compact .review-photo { aspect-ratio: 4 / 3; max-height: 260px; }
+.review-body { padding: 24px 26px 22px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.review-stars { margin: 0; color: var(--accent); letter-spacing: .14em; font-size: .95rem; line-height: 1; }
+.review-stars span { color: color-mix(in srgb, var(--accent) 25%, transparent); }
+.review-text { margin: 0; font-family: var(--font-display); font-size: 1.3rem; font-style: italic; line-height: 1.38; }
+.review.compact .review-text { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+.review footer { margin-top: auto; display: grid; gap: 2px; font-size: .86rem; }
+.review-name { font-weight: 600; color: var(--text); }
+.review-meta { color: var(--muted); }
+.review-meta a { color: inherit; text-underline-offset: 3px; display: inline-flex; align-items: center; gap: 4px; }
+.review-meta a:hover { color: var(--primary); }
+.review-grid { columns: 1; column-gap: 22px; }
+.review-grid > .review { margin-bottom: 22px; }
+@media (min-width: 760px) { .review-grid { columns: 2; } }
+.review-more { display: flex; justify-content: center; margin-top: 12px; }
+
+/* ---------------------------------------------------------------------------
    Invoices: segmented choice, editor layout, the document, print
    --------------------------------------------------------------------------- */
 .seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 14px; background: color-mix(in srgb, var(--text) 6%, #fff); border: 1px solid var(--a-line); flex-wrap: wrap; }

@@ -24,6 +24,7 @@ export interface StudioSettings {
   threads_handle: string | null;
   facebook_url: string | null;
   youtube_url: string | null;
+  google_reviews_url: string | null;
   location_text: string | null;
   service_area: string | null;
   local_language_name: string | null;
@@ -117,7 +118,10 @@ export interface ContentPage {
 
 export interface Faq { id: string; topic: string; question: string; answer: string; question_local: string | null; answer_local: string | null }
 
-export interface Review { id: string; display_name: string | null; rating: number | null; text: string; photo_url: string | null; created_at: string }
+export interface Review { id: string; display_name: string | null; rating: number | null; text: string; photo_url: string | null; created_at: string; source: 'site' | 'google'; source_url: string | null; reviewed_on: string | null }
+
+/** Columns the public site reads for reviews. */
+export const REVIEW_COLUMNS = 'id,display_name,rating,text,photo_url,created_at,source,source_url,reviewed_on';
 
 export interface Promotion { id: string; title: string; body: string | null; type: string; code: string | null }
 

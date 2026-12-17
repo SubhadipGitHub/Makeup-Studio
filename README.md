@@ -77,7 +77,7 @@ and the before/after rows. Logins, exports and data-deletion requests go through
 ```
 supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 functions · 0004 platform seed · 0005 hardening
                        0006 public RPC hardening · 0007 portrait illustration flag · 0008 enquiry email, link previews
-                       0009 customer confirmation switch · 0010 booking status emails · 0011 invoices
+                       0009 customer confirmation switch · 0010 booking status emails · 0011 invoices · 0012 Google reviews
 supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
                        notify-booking: emails the customer when their booking status changes
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
@@ -164,6 +164,13 @@ npm run build                # typecheck + production build
   `local_language_enabled` is on.
 - Reviews appear only when approved with the client's permission. The Artists page appears
   only once an artist has a public profile and has given permission.
+- Google reviews are added by hand under Admin → Reviews: copied word for word, with the link to
+  the review on Google (required) and its date. They show “Posted on Google” with that link.
+  Nothing is fetched from Google automatically, so the site never shows a review the studio
+  hasn't checked. A review photo can only be saved when “Client agreed to show this photo” is
+  ticked (enforced in the database). Set Settings → Contact → **Google reviews link** to add
+  “Read all our reviews on Google” to the reviews page and a “Review us on Google” prompt after
+  a client leaves a review.
 
 ## Known limitations
 

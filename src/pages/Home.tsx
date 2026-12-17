@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useSite, usePageMeta } from '../lib/site';
 import { supabase } from '../lib/supabase';
 import { priceLabel } from '../lib/format';
-import type { PortfolioItem, Review } from '../lib/types';
+import { REVIEW_COLUMNS, type PortfolioItem, type Review } from '../lib/types';
+import ReviewCard from '../components/ReviewCard';
 import { ContactButtons, DateCheck, Icon, Local, LookCard, OwnerPortrait, SocialLinks, Photo, PriceTag } from '../components/ui';
 import { PackageCard } from './Catalog';
 
@@ -62,7 +63,7 @@ export default function Home() {
   useEffect(() => {
     supabase.from('portfolio_items').select('*').eq('kind', 'portfolio').order('featured', { ascending: false }).order('sort_order').limit(6)
       .then(({ data }) => setPortfolio((data as PortfolioItem[]) ?? []));
-    if (hasReviews) supabase.from('reviews').select('id,display_name,rating,text,photo_url,created_at').eq('state', 'approved').eq('permission_to_publish', true).order('created_at', { ascending: false }).limit(3)
+    if (hasReviews) supabase.from('reviews').select(REVIEW_COLUMNS).eq('state', 'approved').eq('permission_to_publish', true).order('created_at', { ascending: false }).limit(3)
       .then(({ data }) => setReviews((data as Review[]) ?? []));
   }, [hasReviews]);
 
@@ -160,12 +161,7 @@ export default function Home() {
               <Link className="link-arrow" to="/reviews">All reviews <Icon name="arrow" /></Link>
             </div>
             <div className="grid three">
-              {reviews.map((r, i) => (
-                <blockquote key={r.id} className="quote reveal" style={{ '--d': i } as CSSProperties}>
-                  <p>“{r.text}”</p>
-                  {r.display_name && <footer>{r.display_name}</footer>}
-                </blockquote>
-              ))}
+              {reviews.map((r, i) => <ReviewCard key={r.id} r={r} compact index={i} />)}
             </div>
           </div>
         </section>

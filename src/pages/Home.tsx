@@ -4,7 +4,7 @@ import { useSite, usePageMeta } from '../lib/site';
 import { supabase } from '../lib/supabase';
 import { priceLabel } from '../lib/format';
 import type { PortfolioItem, Review } from '../lib/types';
-import { ContactButtons, DateCheck, Icon, Local, LookCard, OwnerPortrait, Photo, PriceTag } from '../components/ui';
+import { ContactButtons, DateCheck, Icon, Local, LookCard, OwnerPortrait, SocialLinks, Photo, PriceTag } from '../components/ui';
 import { PackageCard } from './Catalog';
 
 /** Split the tagline into words so they can rise in one after another; the last clause is set in italic. */
@@ -115,6 +115,7 @@ export default function Home() {
             {settings.intro_text && <p className="lede">{settings.intro_text}</p>}
             <Local text={settings.intro_text_local} />
             <Link className="link-arrow" to="/about">About {settings.owner_display_name} <Icon name="arrow" /></Link>
+            <SocialLinks only={['instagram', 'youtube']} className="on-light" />
           </div>
         </div>
       </section>

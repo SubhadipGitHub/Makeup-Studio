@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSite } from '../lib/site';
 import { supabase } from '../lib/supabase';
 import type { Promotion } from '../lib/types';
-import { Icon, Wordmark } from './ui';
+import { Icon, SocialLinks, Wordmark } from './ui';
 import { MobileBarSlot } from './MobileBar';
 
 function useNavItems() {
@@ -130,14 +130,9 @@ function Footer() {
               {switches.online_booking_confirmation && <li><Link to="/track">Track your enquiry</Link></li>}
             </ul>
           </div>
-          <div>
+          <div className="footer-follow">
             <h4>Follow</h4>
-            <ul>
-              {settings.instagram_handle && <li><a href={`https://www.instagram.com/${settings.instagram_handle}/`} target="_blank" rel="noopener noreferrer">Instagram</a></li>}
-              {settings.threads_handle && <li><a href={`https://www.threads.net/@${settings.threads_handle}`} target="_blank" rel="noopener noreferrer">Threads</a></li>}
-              {settings.facebook_url && <li><a href={settings.facebook_url} target="_blank" rel="noopener noreferrer">Facebook</a></li>}
-              {settings.youtube_url && <li><a href={settings.youtube_url} target="_blank" rel="noopener noreferrer">YouTube</a></li>}
-            </ul>
+            <SocialLinks className="on-dark" />
           </div>
         </div>
         <div className="footer-bottom">

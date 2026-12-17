@@ -9,6 +9,10 @@ import type { Faq } from '../lib/types';
 /* Icons (stroke icons, 24px grid, inherit currentColor)               */
 /* ------------------------------------------------------------------ */
 const ICONS: Record<string, ReactNode> = {
+  instagram: <><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5.2" /><circle cx="12" cy="12" r="4.1" /><path d="M17.3 6.7h.01" strokeWidth="2.4" /></>,
+  youtube: <><rect x="2.4" y="5.4" width="19.2" height="13.2" rx="4.2" /><path d="M10.1 9.2v5.6l4.8-2.8z" fill="currentColor" /></>,
+  facebook: <path d="M14.2 21v-7.6h2.6l.4-3.1h-3V8.4c0-.9.3-1.5 1.6-1.5h1.6V4.2a21 21 0 0 0-2.4-.1c-2.4 0-4 1.4-4 4.1v2.1H8.4v3.1H11V21" />,
+  threads: <path d="M16.6 11.3c-.4-2.5-2-3.8-4.4-3.8-1.6 0-2.9.7-3.6 1.9m7.8 2c-4.3-.7-7 .6-6.9 2.8.1 1.5 1.6 2.4 3.3 2.3 2.6-.2 4-2 4-5.1 0-3.7-1.9-7-5.6-7-4.2 0-7 3.1-7 7.8S6.9 20 11.3 20c2.6 0 4.5-.8 5.8-2.5" />,
   help: <><circle cx="12" cy="12" r="9.5" /><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 2.5" /><path d="M12 16.6h.01" /></>,
   chat: <path d="M20.5 11.6a8.3 8.3 0 0 1-12.2 7.3L3.5 20.5l1.6-4.6a8.3 8.3 0 1 1 15.4-4.3z" />,
   phone: <path d="M21 16.4v3a2 2 0 0 1-2.2 2 19.6 19.6 0 0 1-8.5-3 19.3 19.3 0 0 1-6-6 19.6 19.6 0 0 1-3-8.6A2 2 0 0 1 3.3 1.6h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.3 9.4a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />,
@@ -200,6 +204,39 @@ export function Photo({ src, alt, className = '', ratio = 'ratio-portrait', dark
       {src ? <img src={src} alt={alt ?? ''} loading="lazy" decoding="async" /> : <div className={`monogram${dark ? ' dark' : ''}`} aria-hidden="true"><span>{letter}</span></div>}
       {src && note && <span className="frame-note">{note}</span>}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Social profile links, shown as round icon buttons                   */
+/* ------------------------------------------------------------------ */
+type SocialKey = 'instagram' | 'youtube' | 'facebook' | 'threads';
+const handle = (v: string) => v.trim().replace(/^@/, '');
+const SOCIALS: { key: SocialKey; label: string; href: (s: NonNullable<ReturnType<typeof useSite>['settings']>) => string | null }[] = [
+  { key: 'instagram', label: 'Instagram', href: (s) => (s.instagram_handle ? `https://www.instagram.com/${handle(s.instagram_handle)}/` : null) },
+  { key: 'youtube', label: 'YouTube', href: (s) => s.youtube_url || null },
+  { key: 'facebook', label: 'Facebook', href: (s) => (s.facebook_url ? (/^https?:\/\//.test(s.facebook_url) ? s.facebook_url : `https://www.facebook.com/${handle(s.facebook_url)}`) : null) },
+  { key: 'threads', label: 'Threads', href: (s) => (s.threads_handle ? `https://www.threads.net/@${handle(s.threads_handle)}` : null) },
+];
+
+export function SocialLinks({ only, className = '' }: { only?: SocialKey[]; className?: string }) {
+  const { settings } = useSite();
+  if (!settings) return null;
+  const links = SOCIALS.filter((x) => !only || only.includes(x.key))
+    .map((x) => ({ ...x, url: x.href(settings) }))
+    .filter((x): x is typeof x & { url: string } => !!x.url);
+  if (!links.length) return null;
+  return (
+    <ul className={`socials ${className}`}>
+      {links.map((x) => (
+        <li key={x.key}>
+          <a className={`social social-${x.key}`} href={x.url} target="_blank" rel="noopener noreferrer"
+            aria-label={`${x.label} (opens in a new tab)`} title={x.label}>
+            <Icon name={x.key} size={20} />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 

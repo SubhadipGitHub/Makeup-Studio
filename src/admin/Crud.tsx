@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { supabase, errorText } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { formatDateTime, formatMoney, slugify } from '../lib/format';
+import { Empty, Help, Icon } from '../components/ui';
 
 export type FieldType = 'text' | 'textarea' | 'markdown' | 'number' | 'money' | 'bool' | 'select' | 'image' | 'images' | 'list' | 'json' | 'faq' | 'date' | 'datetime' | 'ref' | 'slug';
 
@@ -71,6 +72,15 @@ function useRefMaps(fields: Field[]): [RefMaps, Record<string, { value: string; 
 
 export function Badge({ children, kind }: { children: ReactNode; kind?: string }) {
   return <span className={`badge ${kind ?? ''}`}>{children}</span>;
+}
+
+/** Skeleton rows while an admin list loads. */
+export function ASkel({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="a-skel" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => <span key={i} className="sk" style={{ '--i': i } as CSSProperties} />)}
+    </div>
+  );
 }
 
 export function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label?: string }) {
@@ -143,11 +153,13 @@ export function FieldInput({ field, value, onChange, refOptions, folder, disable
   }
   return (
     <div className="field">
-      <label htmlFor={id}>{field.label}{field.required ? ' *' : ''}</label>
+      <div className="label-row">
+        <label htmlFor={id}>{field.label}{field.required && <span className="req" aria-hidden="true"> *</span>}</label>
+        {field.help && <Help>{field.help}</Help>}
+      </div>
       {input}
-      {uploading && <span className="hint">Uploading…</span>}
+      {uploading && <span className="hint"><span className="spin" aria-hidden="true" /> Uploading</span>}
       {err && <span className="hint red">{err}</span>}
-      {field.help && <span className="hint">{field.help}</span>}
     </div>
   );
 }
@@ -188,7 +200,7 @@ export function Modal({ title, onClose, children, footer }: { title: ReactNode; 
   return (
     <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true">
-        <div className="modal-head"><h2 style={{ margin: 0 }}>{title}</h2><button className="x" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="modal-head"><h2 style={{ margin: 0 }}>{title}</h2><button className="a-icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button></div>
         {children}
         {footer}
       </div>
@@ -275,6 +287,7 @@ export default function Crud({ config }: { config: CrudConfig }) {
     <div>
       <div className="a-top">
         <h1>{config.title}</h1>
+        {rows !== null && <span className="a-count" key={visibleRows.length}>{visibleRows.length}</span>}
         <span className="spacer" />
         <input className="input" style={{ maxWidth: 220, minHeight: 38 }} placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" />
         {config.filter && (
@@ -287,7 +300,7 @@ export default function Crud({ config }: { config: CrudConfig }) {
       {config.banner}
       {config.description && <p className="muted" style={{ marginTop: -8 }}>{config.description}</p>}
       {err && !editing && <div className="error">{err}</div>}
-      {rows === null ? <p className="muted">Loading…</p> : visibleRows.length === 0 ? <div className="empty">Nothing here yet.</div> : (
+      {rows === null ? <ASkel /> : visibleRows.length === 0 ? <Empty icon={search || filterVal ? 'search' : 'sparkle'}>{search || filterVal ? 'Nothing matches this search.' : 'Nothing here yet.'}</Empty> : (
         <>
           <div className="table-wrap responsive">
             <table className="t">
@@ -326,11 +339,11 @@ export default function Crud({ config }: { config: CrudConfig }) {
                 refOptions={refOptions[f.name]}
                 onChange={(v) => setEditing((cur) => ({ ...cur!, [f.name]: v }))} />
             ))}
-            <div className="row" style={{ position: 'sticky', bottom: -22, background: '#fff', padding: '12px 0' }}>
-              {canEdit && <button className="btn small" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>}
+            <div className="modal-foot">
+              {canEdit && <button className="btn small" type="submit" disabled={saving}>{saving ? <><span className="spin" aria-hidden="true" /> Saving</> : <><Icon name="check" size={16} />Save</>}</button>}
               <button className="btn ghost small" type="button" onClick={() => setEditing(null)}>Cancel</button>
               <span className="spacer" />
-              {canDelete && !isNew && <button className="btn ghost small" type="button" onClick={remove}>Delete</button>}
+              {canDelete && !isNew && <button className="btn danger small" type="button" onClick={remove}><Icon name="trash" size={16} />Delete</button>}
             </div>
           </form>
         </Modal>

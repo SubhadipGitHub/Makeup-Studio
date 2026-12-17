@@ -5,7 +5,8 @@ import { useAuth } from '../lib/auth';
 import { useSite } from '../lib/site';
 import { formatDate, formatDateTime, whatsappHref, telHref } from '../lib/format';
 import { ENQUIRY_STATUSES, ENQUIRY_STATUS_LABEL } from '../lib/types';
-import { Badge, Modal, type Row } from './Crud';
+import { ASkel, Badge, Modal, type Row } from './Crud';
+import { Empty, Help, Icon } from '../components/ui';
 
 const TYPE_LABEL: Record<string, string> = { booking: 'Booking', package: 'Package', masterclass: 'Masterclass', general: 'General' };
 
@@ -29,7 +30,7 @@ export function EnquiryList() {
   return (
     <div>
       <div className="a-top">
-        <h1>Enquiries</h1><span className="spacer" />
+        <h1>Enquiries</h1>{rows && <span className="a-count" key={filtered.length}>{filtered.length}</span>}<span className="spacer" />
         <input className="input" style={{ maxWidth: 220, minHeight: 38 }} placeholder="Search name, phone, ref" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
         <select className="select" style={{ maxWidth: 180, minHeight: 38 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="open">Open</option><option value="">All</option>
@@ -40,13 +41,13 @@ export function EnquiryList() {
         </select>
         <NewManualEnquiry />
       </div>
-      {rows === null ? <p className="muted">Loading…</p> : filtered.length === 0 ? <div className="empty">No enquiries match.</div> : (
+      {rows === null ? <ASkel /> : filtered.length === 0 ? <Empty icon="inbox">{rows.length ? 'No enquiries match these filters.' : 'No enquiries yet. They arrive here from the website.'}</Empty> : (
         <>
           <div className="table-wrap responsive">
             <table className="t">
               <thead><tr><th>Received</th><th>Reference</th><th>Client</th><th>Type</th><th>Event date</th><th>Source</th><th>Status</th></tr></thead>
               <tbody>{filtered.map((r) => (
-                <tr key={r.id} className="click" onClick={() => nav(`/admin/enquiries/${r.id}`)}>
+                <tr key={r.id} className={`click st-${r.status}`} onClick={() => nav(`/admin/enquiries/${r.id}`)}>
                   <td>{formatDateTime(r.created_at)}</td><td><strong>{r.reference}</strong></td>
                   <td>{r.customer?.name ?? '—'}<br /><span className="muted small">{r.customer?.phone}</span></td>
                   <td>{TYPE_LABEL[r.type]}</td><td>{(r.event_dates ?? []).map((d: string) => formatDate(d)).join(', ') || '—'}{r.date_flexible ? ' (flexible)' : ''}</td>
@@ -86,12 +87,12 @@ function NewManualEnquiry() {
   };
   return (
     <>
-      <button className="btn small" onClick={() => setOpen(true)}>Log enquiry</button>
+      <button className="btn small" onClick={() => setOpen(true)}><Icon name="plus" size={16} />Log enquiry</button>
       {open && (
         <Modal title="Log an enquiry" onClose={() => setOpen(false)}>
           <div className="a-form">
             {err && <div className="error">{err}</div>}
-            <p className="small muted">For enquiries that came by WhatsApp, phone or DM. The client agreed to be contacted by reaching out.</p>
+            <div className="notice">For enquiries that came by WhatsApp, phone or DM. The client agreed to be contacted by reaching out.</div>
             <div className="field"><label>Source</label><select className="select" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })}>{['whatsapp', 'call', 'instagram', 'other'].map((s) => <option key={s}>{s}</option>)}</select></div>
             <div className="field"><label>Name</label><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
             <div className="field"><label>Phone</label><input className="input" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
@@ -138,7 +139,7 @@ export function EnquiryDetail() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if (can('users', 3)) supabase.from('staff').select('id,name,email').then(({ data }) => setStaffList((data as Row[]) ?? [])); }, [can]);
 
-  if (!e) return <p className="muted">Loading…</p>;
+  if (!e) return <ASkel rows={8} />;
   const c = e.customer as Row | null;
   const waNumber = c ? (c.whatsapp_same ? c.phone : c.whatsapp || c.phone) : null;
   const replyTemplate = `Hi ${c?.name?.split(' ')[0] ?? ''}! Thank you for your enquiry (${e.reference}) with ${settings?.business_name ?? 'us'}. `;
@@ -161,14 +162,14 @@ export function EnquiryDetail() {
   return (
     <div>
       <div className="a-top">
-        <Link to="/admin/enquiries" className="btn ghost small">← Enquiries</Link>
+        <Link to="/admin/enquiries" className="a-back" aria-label="Back to enquiries"><Icon name="chevL" size={18} /></Link>
         <h1>{e.reference}</h1>
         <Badge kind={e.status}>{ENQUIRY_STATUS_LABEL[e.status]}</Badge>
         <span className="spacer" />
         {booking && <Link className="btn small" to={`/admin/bookings/${booking.id}`}>Open booking</Link>}
       </div>
       {err && <div className="error">{err}</div>}
-      {msg && <div className="success">{msg}</div>}
+      {msg && <div className="success" key={msg}><Icon name="check" size={18} />{msg}</div>}
       <div className="a-grid side" style={{ marginTop: 12 }}>
         <div>
           <div className="a-panel">
@@ -212,8 +213,8 @@ export function EnquiryDetail() {
                 <p className="small" style={{ margin: '4px 0' }}>{c.phone}{c.email ? ` · ${c.email}` : ''}</p>
                 <p className="small muted">Prefers {c.preferred_contact || 'WhatsApp'} · consent {c.consent_contact ? 'given' : 'not recorded'}</p>
                 <div className="row">
-                  <a className="btn small" href={whatsappHref(waNumber, settings?.country_dial_code, replyTemplate)} target="_blank" rel="noreferrer">Reply on WhatsApp</a>
-                  <a className="btn ghost small" href={telHref(c.phone, settings?.country_dial_code)}>Call</a>
+                  <a className="btn small" href={whatsappHref(waNumber, settings?.country_dial_code, replyTemplate)} target="_blank" rel="noreferrer"><Icon name="chat" size={16} />Reply on WhatsApp</a>
+                  <a className="btn ghost small" href={telHref(c.phone, settings?.country_dial_code)}><Icon name="phone" size={16} />Call</a>
                   {can('customers', 2) && <Link className="btn ghost small" to={`/admin/customers/${c.id}`}>Profile</Link>}
                 </div>
                 {dupes.length > 0 && <div className="notice" style={{ marginTop: 12 }}>Same phone has {dupes.length} other enquir{dupes.length > 1 ? 'ies' : 'y'}: {dupes.map((d) => <Link key={d.id} className="link" to={`/admin/enquiries/${d.id}`} style={{ marginRight: 6 }}>{d.reference}</Link>)}</div>}
@@ -223,7 +224,7 @@ export function EnquiryDetail() {
           {canEdit && e.status !== 'converted' && e.status !== 'closed' && (
             <div className="a-panel">
               <h3>Actions</h3>
-              <div className="field"><label>Status</label>
+              <div className="field"><div className="label-row"><label>Status</label><Help>Track where the conversation is. Approving below turns it into a booking.</Help></div>
                 <select className="select" value={e.status} onChange={(ev) => update({ status: ev.target.value }, 'Status updated')}>
                   {['new', 'contacted', 'quoted', 'waiting'].map((s) => <option key={s} value={s}>{ENQUIRY_STATUS_LABEL[s]}</option>)}
                 </select>
@@ -237,8 +238,8 @@ export function EnquiryDetail() {
               )}
               {!staffList.length && staff && !e.assigned_to && <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => update({ assigned_to: staff.id }, 'Assigned to you')}>Assign to me</button>}
               <hr className="accent-line" />
-              {can('bookings', 3) && <button className="btn small block" onClick={() => setConvert(true)}>Approve → create booking</button>}
-              <div className="field" style={{ marginTop: 14 }}><label>Decline / close</label>
+              {can('bookings', 3) && <button className="btn small block" onClick={() => setConvert(true)}><Icon name="check" size={16} />Approve and create booking</button>}
+              <div className="field" style={{ marginTop: 14 }}><div className="label-row"><label>Decline / close</label><Help>Closed enquiries leave the open list. You can reopen them later.</Help></div>
                 <select className="select" value={closeReason} onChange={(ev) => setCloseReason(ev.target.value)}>
                   <option value="">Choose a reason…</option><option>Date unavailable</option><option>Out of service area</option><option>No response</option><option>Client chose not to proceed</option><option>Duplicate</option><option>Other</option>
                 </select>
@@ -253,7 +254,7 @@ export function EnquiryDetail() {
       {convert && (
         <Modal title="Approve & create booking" onClose={() => setConvert(false)}>
           <div className="a-form">
-            <p className="small muted">The booking starts as <strong>Approved</strong> (date can be taken, quote shared). Confirm it once the client accepts.</p>
+            <div className="notice">The booking starts as <strong>Approved</strong>: the date shows as held and you can share the quote. Confirm it once the client accepts.</div>
             <div className="field"><label>Event date</label><input className="input" type="date" value={eventDate} onChange={(ev) => setEventDate(ev.target.value)} /></div>
             <div className="field"><label>Quoted amount (₹, optional)</label><input className="input" type="number" value={quoted} onChange={(ev) => setQuoted(ev.target.value)} /></div>
             <button className="btn small" onClick={doConvert}>Create booking</button>

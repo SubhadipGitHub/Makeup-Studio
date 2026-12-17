@@ -196,8 +196,10 @@ export function LeaveReview() {
   usePageMeta('Leave a review');
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null);
-    const { error } = await supabase.rpc('submit_review', { p_reference: ref, p_phone: phone, p_name: name, p_rating: rating, p_text: text, p_permission: permission, p_photo_consent: false });
-    if (error) setErr(errorText(error)); else setDone(true);
+    const { data, error } = await supabase.rpc('submit_review', { p_reference: ref, p_phone: phone, p_name: name, p_rating: rating, p_text: text, p_permission: permission, p_photo_consent: false });
+    if (error) setErr(errorText(error));
+    else if (data === false) setErr('We could not find a completed booking with this reference and phone number.');
+    else setDone(true);
   };
   return (
     <>

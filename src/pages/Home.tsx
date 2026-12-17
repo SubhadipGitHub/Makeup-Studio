@@ -4,7 +4,7 @@ import { useSite, usePageMeta } from '../lib/site';
 import { supabase } from '../lib/supabase';
 import { priceLabel } from '../lib/format';
 import type { PortfolioItem, Review } from '../lib/types';
-import { ContactButtons, DateCheck, Icon, Local, LookCard, Photo, PriceTag } from '../components/ui';
+import { ContactButtons, DateCheck, Icon, Local, LookCard, OwnerPortrait, Photo, PriceTag } from '../components/ui';
 import { PackageCard } from './Catalog';
 
 /** Split the tagline into words so they can rise in one after another; the last clause is set in italic. */
@@ -108,7 +108,7 @@ export default function Home() {
 
       <section className="section bg-alt">
         <div className="wrap artist reveal">
-          <Photo src={settings.portrait_image_url} alt={`Portrait of ${settings.owner_display_name}`} ratio="ratio-tall" className="arch" />
+          <OwnerPortrait />
           <div>
             <div className="eyebrow">Meet the artist</div>
             <h2>{settings.owner_display_name}</h2>

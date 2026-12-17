@@ -247,6 +247,13 @@ button.link { border: 0; border-radius: 0; padding: 0 0 1px; font: inherit; curs
 .frame.rounded { border-radius: var(--r); }
 .frame.rounded:hover img { transform: scale(1.04); }
 .frame.arch { border-radius: 50% 50% var(--r) var(--r) / 33% 33% var(--r) var(--r); }
+.frame-note {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  padding: 4px 12px; border-radius: 999px; white-space: nowrap;
+  font-size: 12px; font-weight: 500; letter-spacing: .04em; line-height: 1.5;
+  color: #fff; background: rgba(20, 12, 14, .62);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
 .ratio-portrait { aspect-ratio: 4 / 5; }
 .ratio-tall { aspect-ratio: 3 / 4.4; }
 .ratio-square { aspect-ratio: 1; }

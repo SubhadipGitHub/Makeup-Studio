@@ -31,6 +31,7 @@ export interface StudioSettings {
   local_language_enabled: boolean;
   hero_image_url: string | null;
   portrait_image_url: string | null;
+  portrait_is_illustration?: boolean;
   logo_url: string | null;
   colors: Colors;
   fonts: Partial<{ display: string; body: string; local: string }>;

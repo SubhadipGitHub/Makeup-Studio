@@ -75,7 +75,20 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
    While no Super Administrator exists, the first signed-in user is offered
    **Become administrator**. Do this straight after deploying: until someone claims it,
    anyone who can sign up could claim it.
-6. Invite everyone else the same way and give them roles under Team & access.
+6. Set up a custom SMTP sender before inviting anyone else. Supabase's built-in email only
+   delivers to members of your Supabase organisation, a few messages an hour, so staff
+   sign-up and password-reset emails would silently not arrive. With Resend:
+   - Add a domain you control in Resend (the `vercel.app` domain can't be used) and add the
+     DKIM and SPF records it lists. On GoDaddy, Cloudflare and similar, Resend's one-click
+     DNS link does this. Sending needs only the DKIM and SPF records to be verified.
+   - Create a Resend API key with **Sending access**, restricted to that domain. Paste it
+     straight into Supabase; don't commit it or store it in the repo.
+   - Supabase → Authentication → Emails → SMTP settings: enable custom SMTP with host
+     `smtp.resend.com`, port `465`, username `resend`, the API key as password, a sender
+     address on the verified domain (e.g. `no-reply@<domain>`) and the studio's name.
+   - Raise the hourly email limit under Authentication → Rate Limits if you invite several
+     people at once, then send yourself a password reset from `/admin` to confirm delivery.
+7. Invite everyone else the same way and give them roles under Team & access.
 
 ## Development
 
@@ -104,6 +117,10 @@ npm run build                # typecheck + production build
   notifications are not connected; the `notifications` table records them as `not_connected`.
 - Booking tracking (when switched on) checks the reference plus phone number. There is no
   OTP because SMS isn't connected.
-- The public RPCs (`submit_enquiry`, `save_package`, `submit_review`) have input validation
-  but no rate limiting. If spam shows up, add Vercel/Cloudflare WAF rules or a captcha.
+- The public RPCs (`submit_enquiry`, `save_package`, `track_enquiry`, `submit_review`) are
+  rate limited per connection, and enquiries also per phone number (`rate_limit()` in
+  migration 0006). There is no captcha; if spam gets past the limits, add Vercel/Cloudflare
+  WAF rules or a captcha.
+- Only Supabase Auth emails (sign-up, magic link, password reset) are sent, through the
+  custom SMTP sender. Enquiry and booking notifications are not emailed.
 - Payments are recorded manually (amount and method); there is no payment gateway.

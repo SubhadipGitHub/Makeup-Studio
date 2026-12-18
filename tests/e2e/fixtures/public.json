@@ -1,0 +1,824 @@
+{
+    "promotions": [
+    ],
+    "content_pages": [
+        {
+            "id": "90bccb7f-d88d-4bba-970f-83ccc4813e10",
+            "body": "## Our promise to you\nYour wedding dates are precious, and we treat every booking with the same care. Once your date is confirmed with the advance, our team plans around you, so you can relax knowing your day is in good hands.\n\n**Cancellations are very rare.** Our clients book with us because they trust us to be there on their day, and we work hard to keep that trust.\n\n**If a cancellation does happen**, it is handled as a refund of the advance, as set out in the refund terms shared with you when you book.\n\n**Need to change your date?** Please message us on WhatsApp or call 6294976979 as early as you can, and we will do our best to help.\n\n*Questions before you book? Ring or Ping 6294976979.*",
+            "slug": "cancellation-policy",
+            "state": "published",
+            "title": "Cancellation policy",
+            "seo_title": null,
+            "body_local": "## আপনার জন্য আমাদের প্রতিশ্রুতি\nআপনার বিয়ের দিনগুলি অমূল্য, আর প্রতিটি বুকিং আমরা একই যত্নে নিই। অগ্রিম দিয়ে আপনার তারিখ নিশ্চিত হলে আমাদের দল সেই দিনটিকে ঘিরে পরিকল্পনা করে, যাতে আপনি নিশ্চিন্ত থাকতে পারেন।\n\n**বুকিং বাতিল হওয়া খুবই বিরল।** আমাদের ক্লায়েন্টরা ভরসা করেই আমাদের বুক করেন, আর সেই ভরসা রাখতে আমরা সবসময় চেষ্টা করি।\n\n**যদি কখনও বুকিং বাতিল হয়**, তবে বুকিংয়ের সময় জানানো রিফান্ডের শর্ত অনুযায়ী অগ্রিমের অর্থ ফেরত দেওয়া হয়।\n\n**তারিখ বদলাতে চান?** যত তাড়াতাড়ি সম্ভব WhatsApp-এ বার্তা দিন বা 6294976979 নম্বরে ফোন করুন, আমরা সাহায্য করার চেষ্টা করব।",
+            "updated_at": "2026-12-18T10:17:28.867516+00:00",
+            "title_local": "বাতিলকরণ নীতি",
+            "needs_review": true,
+            "local_approved": false,
+            "show_in_footer": true,
+            "seo_description": null
+        },
+        {
+            "id": "eed0fd71-01b9-4875-9d4b-6551e86cfd38",
+            "body": "Madhushree's Makeup Artistry, Kolkata, decides how your personal data is used. This notice explains what we collect, why, who handles it for us, how long we keep it and how to use your rights under India's Digital Personal Data Protection Act, 2023.\n\n## What we collect and why\n\n- **When you send an enquiry:** your name, phone number, WhatsApp number, email if you give it, and how you prefer to be contacted. We use these to reply to you and arrange your booking.\n- **About your event:** dates, venue, area, number of people, the looks you want, your message and any package you build. We use these to check availability and prepare a quote.\n- **When you book:** the booking details, advance payments and refunds we record, and any notes we keep to prepare for your day. We use these to deliver the service and keep our accounts.\n- **Invoices:** your name, and your address and GSTIN if you give them. We issue these because tax law requires it.\n- **Reviews:** your rating, your words and the name you choose. We publish a review only if you tick the box to allow it, and a photo only with your separate permission.\n- **Photos of our work:** we show a photo of you only with your permission.\n- **Technical data:** your device's IP address and browser type when you send a form, and the page that brought you to us. We use these to stop spam and keep the site secure.\n\nYou agree to this use when you tick the consent box on our enquiry form. We do not sell your details or use them for advertising.\n\n## Who handles your data for us\n\nYour data is stored with Supabase, in its Mumbai data centre. These services process it on our behalf:\n\n- **Vercel** hosts this website.\n- **Resend** sends our emails to you, if you gave an email address.\n- **Google Fonts** supplies the website's fonts, so Google sees your IP address when a page loads.\n- **WhatsApp** carries messages when you choose to contact us there, under WhatsApp's own privacy policy.\n\nSome of these services may process data outside India. The studio team sees your details only to handle your enquiry or booking.\n\n## How long we keep it\n\n- **Enquiries that do not become a booking:** we delete your message and event details 12 months after the last contact. We delete your contact details too, unless you have a booking with us.\n- **Bookings and invoices:** we keep these for 8 years, as GST and accounting law requires, then delete them.\n- **Activity logs:** we keep these for one year, as the DPDP Rules require, then remove the personal data in them.\n- **Reviews and photos:** we keep these until you ask us to remove them.\n\n## Your rights\n\nYou can ask us to:\n\n- show you the personal data we hold about you, and who we have shared it with;\n- correct, complete or update it;\n- delete it, except what the law requires us to keep, such as issued invoices;\n- withdraw your consent at any time, which is as easy as giving it. We then stop using your data, except for what we must keep by law. Anything we did before you withdrew remains lawful;\n- name someone to use these rights for you if you die or cannot act yourself.\n\nTo use any of these rights, or to raise a concern, message us on WhatsApp or call 6294976979. You can also email us at the address on our Contact page. We will reply as soon as we can, and within 90 days at most.\n\nIf you are not satisfied with our answer, you can complain to the Data Protection Board of India.\n\n## Children\n\nWe do not knowingly collect personal data from anyone under 18 without a parent's or guardian's consent. For masterclass enquiries, students under 18 must have a parent or guardian send the enquiry.\n\n## Browser storage\n\nWe do not use advertising or analytics cookies. Your browser keeps the package you are building and the link that brought you here, so you don't lose your choices. These stay on your device.\n\n## If something goes wrong\n\nIf your personal data is ever exposed in a security breach, we will tell you and the Data Protection Board of India, as the law requires.\n\n## Changes\n\nIf we change how we use your data, we will update this page.",
+            "slug": "privacy-policy",
+            "state": "published",
+            "title": "Privacy policy",
+            "seo_title": null,
+            "body_local": null,
+            "updated_at": "2026-12-18T10:17:28.867516+00:00",
+            "title_local": null,
+            "needs_review": true,
+            "local_approved": false,
+            "show_in_footer": true,
+            "seo_description": null
+        },
+        {
+            "id": "ae3c08c9-6ce4-4ecd-bbdc-c160d835869d",
+            "body": "Madhushree is a bridal makeup artist from Kolkata. Her work centres on Bengali brides: wedding day, reception and bidai looks, saree draping, and festive and Durga Puja looks.\n\n*A modern look, with a touch of Bengali tradition.*",
+            "slug": "about",
+            "state": "published",
+            "title": "About the artist",
+            "seo_title": null,
+            "body_local": null,
+            "updated_at": "2026-12-18T10:17:28.867516+00:00",
+            "title_local": null,
+            "needs_review": true,
+            "local_approved": false,
+            "show_in_footer": false,
+            "seo_description": null
+        },
+        {
+            "id": "fd628754-0091-4834-b092-bfb72f175855",
+            "body": "Madhushree runs bridal makeup training. Send a masterclass enquiry and she will share the upcoming dates, duration and fees with you.",
+            "slug": "masterclass",
+            "state": "published",
+            "title": "Bridal makeup masterclass",
+            "seo_title": null,
+            "body_local": null,
+            "updated_at": "2026-12-18T10:17:28.867516+00:00",
+            "title_local": null,
+            "needs_review": true,
+            "local_approved": false,
+            "show_in_footer": false,
+            "seo_description": null
+        }
+    ],
+    "public_artists": [
+    ],
+    "public_catalog": {
+        "groups": [
+            {
+                "id": "9d597fdb-4fe8-41b8-afcd-2bbe69be77b9",
+                "key": "events",
+                "name": "Events",
+                "type": "multi",
+                "options": [
+                    {
+                        "id": "85dd2820-6111-4906-808b-585f1a39a429",
+                        "key": "wedding",
+                        "name": "Wedding",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "7815c4bf-1096-43c5-9ebc-31de70a144bd",
+                        "key": "reception",
+                        "name": "Reception",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "2b7f913b-cc3b-4a26-a31a-da3c5112e598",
+                        "key": "bidai",
+                        "name": "Bidai",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "515e4d19-2406-44df-b7d3-f83ab4cf3615",
+                        "key": "festive_puja",
+                        "name": "Festive / Puja",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "43a05cd7-7f52-470a-8e76-7b51106c0f3f",
+                        "key": "masterclass",
+                        "name": "Masterclass enquiry",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": "Choose every event you need us for.",
+                "name_local": null
+            },
+            {
+                "id": "8cd473bc-1aa8-4b25-9511-ea3214e85b6d",
+                "key": "people",
+                "name": "Number of people",
+                "type": "counter",
+                "options": [
+                    {
+                        "id": "7b949ba0-cbae-4794-bf61-17f30c0f075d",
+                        "key": "bride",
+                        "name": "Bride",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "9f73e1a1-538c-4192-893a-71451ac4112d",
+                        "key": "family",
+                        "name": "Family members",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "846c64cc-1754-4ada-8551-7b80c0bc4b9b",
+                        "key": "bridesmaids",
+                        "name": "Bridesmaids",
+                        "price": null,
+                        "rules": {
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": "Who needs makeup?",
+                "name_local": null
+            },
+            {
+                "id": "3329a0cd-37e9-4079-918e-107e75738f25",
+                "key": "makeup_style",
+                "name": "Makeup style",
+                "type": "single",
+                "options": [
+                    {
+                        "id": "0570479b-06c4-4c27-bf3b-87adcde816fc",
+                        "key": "traditional",
+                        "name": "Traditional Bengali bridal",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "e52d1a81-3d2f-4edc-ba21-802ddfd45578",
+                        "key": "modern_traditional",
+                        "name": "Modern, with a touch of tradition",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "6037ed02-ecdb-4fe7-a96d-b87afa87a06c",
+                        "key": "discuss",
+                        "name": "Let's discuss",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": null,
+                "name_local": null
+            },
+            {
+                "id": "19bb8591-6fb8-465e-bbde-8d7a97dcf469",
+                "key": "hairstyling",
+                "name": "Hairstyling",
+                "type": "single",
+                "options": [
+                    {
+                        "id": "ee6f762b-3cb8-4752-afa2-d96b79b65a53",
+                        "key": "yes",
+                        "name": "Include hairstyling",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "735b0b2f-fd78-42f4-8ea7-33c5e9177fa8",
+                        "key": "no",
+                        "name": "Not needed",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": null,
+                "name_local": null
+            },
+            {
+                "id": "f429dd28-e5ee-48e7-8ba5-0ea7495ef730",
+                "key": "draping",
+                "name": "Draping",
+                "type": "single",
+                "options": [
+                    {
+                        "id": "97d287ed-1291-42de-b086-3987cfb069d4",
+                        "key": "yes",
+                        "name": "Include draping",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "d6ac54aa-4e01-4eaf-91e2-fb198a2f9066",
+                        "key": "no",
+                        "name": "Not needed",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": null,
+                "name_local": null
+            },
+            {
+                "id": "2bf9956e-5b5a-4924-b5a5-0be018694e4d",
+                "key": "saree_styling",
+                "name": "Saree styling",
+                "type": "single",
+                "options": [
+                    {
+                        "id": "5f2ae02c-2887-4239-9bc8-eaf511c50709",
+                        "key": "yes",
+                        "name": "Include saree styling",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "35995a65-2c8f-492a-9f38-472c03d556d0",
+                        "key": "no",
+                        "name": "Not needed",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": null,
+                "name_local": null
+            },
+            {
+                "id": "938d6bdc-5e48-4e1c-95bf-1fec0f46e2c9",
+                "key": "lashes",
+                "name": "Lashes",
+                "type": "single",
+                "options": [
+                    {
+                        "id": "f3126b92-acbc-401d-b1db-d16a07ce5dfd",
+                        "key": "yes",
+                        "name": "Include lashes",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "ac301775-18fc-44ed-afc4-16a15de052a5",
+                        "key": "no",
+                        "name": "Not needed",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": null,
+                "name_local": null
+            },
+            {
+                "id": "bbcf1594-df33-4f26-b74c-d48c40e4cde6",
+                "key": "consultation",
+                "name": "Consultation",
+                "type": "single",
+                "options": [
+                    {
+                        "id": "d48af04d-ac76-4d58-8b5c-b532d5ed380e",
+                        "key": "yes",
+                        "name": "Consultation before the event",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "06658673-dfd4-4dbd-ad64-62206333ae4e",
+                        "key": "no",
+                        "name": "Not needed",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": null,
+                "name_local": null
+            },
+            {
+                "id": "eb2ee9ac-642e-4e71-9152-7586175db27a",
+                "key": "travel",
+                "name": "Travel",
+                "type": "single",
+                "options": [
+                    {
+                        "id": "73e76738-1f0d-4cf6-8548-3e541faa5c96",
+                        "key": "studio",
+                        "name": "I will come to the studio",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    },
+                    {
+                        "id": "46e14854-0178-49a3-a546-c741f8557048",
+                        "key": "visit",
+                        "name": "Home or venue visit",
+                        "price": null,
+                        "rules": {
+                            "events": [
+                                "wedding",
+                                "reception",
+                                "bidai",
+                                "festive_puja"
+                            ]
+                        },
+                        "included": false,
+                        "image_url": null,
+                        "name_local": null,
+                        "description": null
+                    }
+                ],
+                "help_text": null,
+                "name_local": null
+            }
+        ],
+        "services": [
+            {
+                "id": "29d4fc4c-7d70-46d3-b690-89af6016c329",
+                "faq": [
+                ],
+                "name": "Bengali bridal makeup",
+                "slug": "bridal-makeup",
+                "images": [
+                ],
+                "add_ons": [
+                ],
+                "summary": "Bridal makeup for your wedding day.",
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": null,
+                "duration_text": "On enquiry",
+                "starting_price": null,
+                "look_category_id": "2f69883a-7a4d-4f67-818d-697754e0d11f"
+            },
+            {
+                "id": "25afa691-4af7-4741-b7a9-e44e5bc8d7ab",
+                "faq": [
+                ],
+                "name": "Reception look",
+                "slug": "reception-look",
+                "images": [
+                ],
+                "add_ons": [
+                ],
+                "summary": "Makeup for your reception.",
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": null,
+                "duration_text": "On enquiry",
+                "starting_price": null,
+                "look_category_id": "f1b77a7d-370a-4081-9247-c65c3c539227"
+            },
+            {
+                "id": "8a4ba1c4-67ad-4172-9762-3b1e0177abf4",
+                "faq": [
+                ],
+                "name": "Bidai look",
+                "slug": "bidai-look",
+                "images": [
+                ],
+                "add_ons": [
+                ],
+                "summary": "Makeup for your bidai.",
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": null,
+                "duration_text": "On enquiry",
+                "starting_price": null,
+                "look_category_id": "cff87ee0-8da2-4871-92de-6f8e9742dda2"
+            },
+            {
+                "id": "b7ed1bd6-afd3-4dce-801f-fcda235317bf",
+                "faq": [
+                ],
+                "name": "Saree draping",
+                "slug": "saree-draping",
+                "images": [
+                ],
+                "add_ons": [
+                ],
+                "summary": "Saree draping for brides.",
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": null,
+                "duration_text": "On enquiry",
+                "starting_price": null,
+                "look_category_id": "14d7d8e2-f547-485a-8846-751c7dc14b87"
+            },
+            {
+                "id": "a8292d22-26fe-4a81-8147-6753606754ef",
+                "faq": [
+                ],
+                "name": "Festive / Puja looks",
+                "slug": "festive-looks",
+                "images": [
+                ],
+                "add_ons": [
+                ],
+                "summary": "Festive and Durga Puja looks.",
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": null,
+                "duration_text": "On enquiry",
+                "starting_price": null,
+                "look_category_id": "f0056e7e-6380-4509-86c3-675d2748f935"
+            }
+        ],
+        "templates": [
+            {
+                "id": "537d30c8-9da7-4e5c-b69c-9b6902761cb4",
+                "name": "Wedding Day Bride",
+                "slug": "wedding-day-bride",
+                "price": null,
+                "featured": true,
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": "Bridal makeup for the wedding day.",
+                "default_selections": {
+                    "events": [
+                        "wedding"
+                    ],
+                    "people": {
+                        "bride": 1
+                    }
+                }
+            },
+            {
+                "id": "40f8c3cc-768b-4182-b7a5-a2738780b2f7",
+                "name": "Bride + Reception",
+                "slug": "bride-reception",
+                "price": null,
+                "featured": true,
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": "Your wedding day and reception looks.",
+                "default_selections": {
+                    "events": [
+                        "wedding",
+                        "reception"
+                    ],
+                    "people": {
+                        "bride": 1
+                    }
+                }
+            },
+            {
+                "id": "091170b2-34a2-4615-8570-212dc368ff97",
+                "name": "Full Wedding",
+                "slug": "full-wedding",
+                "price": null,
+                "featured": true,
+                "inclusions": [
+                ],
+                "name_local": null,
+                "description": "Looks for the wedding, reception and bidai.",
+                "default_selections": {
+                    "events": [
+                        "wedding",
+                        "reception",
+                        "bidai"
+                    ],
+                    "people": {
+                        "bride": 1
+                    }
+                }
+            }
+        ],
+        "prices_visible": false
+    },
+    "look_categories": [
+        {
+            "id": "2f69883a-7a4d-4f67-818d-697754e0d11f",
+            "name": "Bride",
+            "slug": "bride",
+            "visible": true,
+            "name_local": null,
+            "sort_order": 1,
+            "description": "Bengali bridal looks for the wedding day.",
+            "hero_image_url": null,
+            "description_local": null
+        },
+        {
+            "id": "f1b77a7d-370a-4081-9247-c65c3c539227",
+            "name": "Reception look",
+            "slug": "reception",
+            "visible": true,
+            "name_local": null,
+            "sort_order": 2,
+            "description": "Looks for the reception evening.",
+            "hero_image_url": null,
+            "description_local": null
+        },
+        {
+            "id": "cff87ee0-8da2-4871-92de-6f8e9742dda2",
+            "name": "Bidai look",
+            "slug": "bidai",
+            "visible": true,
+            "name_local": null,
+            "sort_order": 3,
+            "description": "Looks for the bidai.",
+            "hero_image_url": null,
+            "description_local": null
+        },
+        {
+            "id": "f0056e7e-6380-4509-86c3-675d2748f935",
+            "name": "Festive / Puja",
+            "slug": "festive-puja",
+            "visible": true,
+            "name_local": null,
+            "sort_order": 4,
+            "description": "Festive and Durga Puja looks.",
+            "hero_image_url": null,
+            "description_local": null
+        },
+        {
+            "id": "14d7d8e2-f547-485a-8846-751c7dc14b87",
+            "name": "Saree draping",
+            "slug": "saree-draping",
+            "visible": true,
+            "name_local": null,
+            "sort_order": 5,
+            "description": "Saree draping for brides.",
+            "hero_image_url": null,
+            "description_local": null
+        }
+    ],
+    "portfolio_items": [
+    ],
+    "studio_settings": {
+        "id": 1,
+        "email": null,
+        "fonts": {
+            "body": "Inter",
+            "local": "Noto Serif Bengali",
+            "display": "Cormorant Garamond"
+        },
+        "colors": {
+            "bg": "#F6EFE3",
+            "line": "#D9CBB8",
+            "text": "#1B1416",
+            "muted": "#6B5A55",
+            "accent": "#B08D57",
+            "bg_alt": "#FBF7F0",
+            "bg_soft": "#E9D3C4",
+            "primary": "#A3122B",
+            "accent_dark": "#8A6A3B",
+            "primary_dark": "#5A101E"
+        },
+        "tagline": "A modern look, with a touch of Bengali tradition.",
+        "logo_url": null,
+        "site_url": null,
+        "seo_title": "Madhushree's Makeup Artistry — Bengali bridal makeup, Kolkata",
+        "intro_text": "Bengali bridal makeup for your wedding day, reception and bidai, with saree draping and festive looks. A modern look, with a touch of Bengali tradition.",
+        "updated_at": "2026-12-18T10:17:28.867516+00:00",
+        "updated_by": null,
+        "youtube_url": null,
+        "facebook_url": "https://www.facebook.com/roysinghamadhushree",
+        "service_area": null,
+        "business_name": "Madhushree's Makeup Artistry",
+        "location_text": "Kolkata, West Bengal",
+        "phone_primary": "6294976979",
+        "tagline_local": null,
+        "hero_image_url": null,
+        "threads_handle": "madhushree_roysingha",
+        "phone_secondary": "97352 65650",
+        "seo_description": "Bengali bridal makeup artist from Kolkata. Bride, reception and bidai looks, saree draping and festive looks. Ring or Ping 6294976979.",
+        "share_image_url": null,
+        "whatsapp_number": "6294976979",
+        "instagram_handle": "madhushree_roysingha",
+        "intro_text_local": null,
+        "positioning_text": "Bridal makeup artist from Kolkata",
+        "reference_prefix": "MMA",
+        "wordmark_primary": "Madhushree's",
+        "booking_cta_label": "Book your date",
+        "country_dial_code": "91",
+        "google_reviews_url": null,
+        "owner_display_name": "Madhushree",
+        "portrait_image_url": null,
+        "wordmark_secondary": "Makeup Artistry",
+        "contact_strip_title": "Ring or Ping",
+        "enquiry_ack_message": "Your enquiry has been sent to Madhushree on WhatsApp. She will reach out to you soon.",
+        "local_language_name": "Bengali",
+        "notification_sender": null,
+        "local_language_label": "বাংলা",
+        "show_phone_secondary": false,
+        "daily_booking_capacity": 1,
+        "local_language_enabled": false,
+        "portrait_is_illustration": false,
+        "send_enquiry_confirmation": true,
+        "send_booking_status_emails": true
+    },
+    "feature_switches": [
+        {
+            "key": "online_booking_confirmation",
+            "enabled": false
+        },
+        {
+            "key": "price_display",
+            "enabled": false
+        },
+        {
+            "key": "shop_products",
+            "enabled": false
+        }
+    ]
+}

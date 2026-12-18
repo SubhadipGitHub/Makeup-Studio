@@ -8,7 +8,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test:e2e": "playwright test",
+    "test:sql": "bash scripts/test-sql.sh",
+    "db:start": "npx supabase db start",
+    "db:reset": "npx supabase db reset --local"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
@@ -17,6 +21,7 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

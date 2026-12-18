@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+      - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
       # Builds against the fake Supabase host in .env.e2e, so the tests never read the live database.
       - run: npm run test:e2e -- --trace off

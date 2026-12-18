@@ -1151,3 +1151,9 @@ table.t tr.st-new td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
 .a-signins li > span { display: inline-flex; justify-content: center; color: var(--muted); }
 .a-signins li div { display: grid; gap: 1px; min-width: 0; }
 .a-signins small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+
+/* Calendar links (Calendar → Add to your calendar) */
+.a-feed-new { display: grid; gap: 6px; }
+.a-feed-new .input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.a-feed-steps { margin: 8px 0 12px; padding-left: 18px; display: grid; gap: 6px; }
+.a-form input[type="radio"], .a-form input[type="checkbox"] { accent-color: var(--primary); }

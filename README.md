@@ -182,6 +182,40 @@ npm run dev
 npm run build                # typecheck + production build
 ```
 
+### Tests
+
+Every pull request runs `.github/workflows/ci.yml`:
+
+- **Build and browser tests:** typecheck, production build, then Playwright on a desktop and a
+  phone screen. The browser tests use a build that points at a fake Supabase host (`.env.e2e`),
+  and `tests/e2e/mock.ts` answers every request from fixtures, so they never touch real data.
+  They cover the home, looks and packages pages, the enquiry form through to its reference, and
+  the admin dashboard, booking page, closing a booking, tasks, payments and the shopping list.
+  They fail on any browser console error, and check that prices and the shop stay hidden while
+  their switches are off.
+- **Migrations and database tests:** starts a blank local Supabase database, applies every
+  migration from scratch plus the studio seed, then runs `supabase/tests/*.sql`. Each file runs
+  in a transaction that is rolled back. They cover access per role (anonymous visitors, staff
+  with no role, artists, content managers, owners), the public enquiry and tracking functions
+  and their rate limits, the booking lifecycle, tasks, payments, supplies and closing, invoice
+  totals, numbering and deletion, and client data export and erasure.
+
+To run them locally (the database tests need Docker):
+
+```
+npx playwright install chromium   # once
+npm run test:e2e
+npm run db:start                   # local Postgres on port 54322 with all migrations
+npm run test:sql
+npm run db:reset                   # start again from a blank database after changing a migration
+```
+
+`scripts/test-sql.sh` refuses to run against anything but a local database.
+
+**Changing the database:** write the next `supabase/migrations/00NN_*.sql`, add or update tests
+in `supabase/tests`, and run `npm run db:reset && npm run test:sql`. Apply the migration to the
+live project only after the pull request passes and is merged.
+
 ## Content rules carried over from the brief
 
 - Only authentic photographs: no AI-generated images of people, and the AI-labelled post is

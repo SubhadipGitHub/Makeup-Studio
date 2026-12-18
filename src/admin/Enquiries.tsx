@@ -8,6 +8,8 @@ import { ENQUIRY_STATUSES, ENQUIRY_STATUS_LABEL } from '../lib/types';
 import { ASkel, Badge, Modal, type Row } from './Crud';
 import { Empty, Help, Icon } from '../components/ui';
 import { CustomerEmailNote } from './Bookings';
+import { Journey } from './Journey';
+import { TaskPanel } from './Tasks';
 
 const TYPE_LABEL: Record<string, string> = { booking: 'Booking', package: 'Package', masterclass: 'Masterclass', general: 'General' };
 
@@ -124,14 +126,18 @@ export function EnquiryDetail() {
   const [eventDate, setEventDate] = useState('');
   const [closeReason, setCloseReason] = useState('');
   const [dupes, setDupes] = useState<Row[]>([]);
+  const [history, setHistory] = useState<Row[] | null>(null);
   const canEdit = can('enquiries', 3);
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('enquiries').select('*, customer:customers(*), saved_package:saved_packages(share_token)').eq('id', id).single();
     const row = data as Row;
     setE(row); setNotes(row?.internal_notes ?? ''); setEventDate(row?.event_dates?.[0] ?? '');
-    const { data: b } = await supabase.from('bookings').select('id,reference,status').eq('enquiry_id', id).maybeSingle();
-    setBooking((b as Row) ?? null);
+    const [{ data: b }, { data: h }] = await Promise.all([
+      supabase.from('bookings').select('id,reference,status,created_at,quoted_amount,deposit_status,deposit_received_at,event_date,review_requested_at,closed_at').eq('enquiry_id', id).maybeSingle(),
+      supabase.from('enquiry_status_history').select('*').eq('enquiry_id', id).order('changed_at'),
+    ]);
+    setBooking((b as Row) ?? null); setHistory((h as Row[]) ?? []);
     if (row?.customer_id) {
       const { data: d } = await supabase.from('enquiries').select('id,reference,created_at,status').eq('customer_id', row.customer_id).neq('id', id);
       setDupes((d as Row[]) ?? []);
@@ -199,6 +205,11 @@ export function EnquiryDetail() {
               {e.saved_package?.share_token && <p className="small" style={{ marginTop: 8 }}><a className="link" href={`/p/${e.saved_package.share_token}`} target="_blank" rel="noreferrer">Open in builder</a></p>}
             </div>
           )}
+          <div className="a-panel">
+            <h3 className="a-h3">Journey<Help>Where this enquiry is, from the first message to a closed booking. Once it becomes a booking, the booking page carries on from here.</Help></h3>
+            <Journey enquiry={e} enquiryHistory={history} booking={booking} />
+          </div>
+          <TaskPanel enquiryId={e.id} />
           <div className="a-panel">
             <h3>Internal notes</h3>
             <textarea className="textarea" value={notes} disabled={!canEdit} onChange={(ev) => setNotes(ev.target.value)} />

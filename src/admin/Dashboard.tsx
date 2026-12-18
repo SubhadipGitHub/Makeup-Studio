@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, formatMoney, todayISO } from '../lib/format
 import { BOOKING_STATUS_LABEL, ENQUIRY_STATUS_LABEL } from '../lib/types';
 import { Dot, Help, Icon, type Tone } from '../components/ui';
 import { ASkel, Badge, type Row } from './Crud';
+import { MyTasksPanel } from './Tasks';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -23,7 +24,7 @@ function useCountUp(n: number) {
   return v;
 }
 
-interface KpiProps { n: number; label: string; icon: string; tone: Tone; to?: string; alert?: boolean; help?: ReactNode; format?: (n: number) => string; index: number }
+interface KpiProps { hideZero?: boolean; n: number; label: string; icon: string; tone: Tone; to?: string; alert?: boolean; help?: ReactNode; format?: (n: number) => string; index: number }
 
 function Kpi({ n, label, icon, tone, to, alert, help, format, index }: KpiProps) {
   const v = useCountUp(Number(n) || 0);
@@ -80,17 +81,25 @@ export default function Dashboard() {
 
   const kpis: Omit<KpiProps, 'index'>[] = [];
   if (k) {
+    if (can('tasks', 1)) kpis.push({ n: k.my_tasks_due, label: 'Your tasks due', icon: 'tasks', tone: k.my_tasks_due > 0 ? 'warn' : 'idle', to: '/admin/tasks', alert: k.my_tasks_due > 0, help: 'Open tasks assigned to you that are due today or overdue.' });
+    if (k.tasks_overdue !== undefined && k.tasks_overdue > 0) kpis.push({ n: k.tasks_overdue, label: 'Overdue tasks, everyone', icon: 'clock', tone: 'bad', to: '/admin/tasks', alert: true, help: 'Open tasks past their due date on open bookings, enquiries or on their own, whoever they belong to.' });
+    if (k.payments_overdue !== undefined) {
+      kpis.push({ n: k.payments_overdue, label: 'Payments overdue', hideZero: true, icon: 'wallet', tone: k.payments_overdue > 0 ? 'bad' : 'idle', to: '/admin/payments', alert: k.payments_overdue > 0, help: 'Scheduled payments past their due date on open bookings.' });
+      kpis.push({ n: Number(k.payments_due_week), label: 'Due in the next 7 days', hideZero: true, icon: 'calendar', tone: Number(k.payments_due_week) > 0 ? 'warn' : 'idle', to: '/admin/payments', format: (v) => formatMoney(v), help: 'Total of scheduled payments due from today to a week from now.' });
+    }
+    if (k.supplies_to_buy !== undefined) kpis.push({ n: k.supplies_to_buy, label: 'Supplies to buy this week', hideZero: true, icon: 'cart', tone: k.supplies_to_buy > 0 ? 'warn' : 'idle', to: '/admin/procurement', help: 'Planned items not yet bought that are needed in the next 7 days.' });
+    if (k.to_close !== undefined && k.to_close > 0) kpis.push({ n: k.to_close, label: 'Bookings to close', icon: 'check', tone: 'brand', to: '/admin/bookings', help: 'Completed or cancelled bookings that are not closed yet. Close them once the balance, review and costs are settled.' });
     if (can('enquiries', 2)) {
       kpis.push({ n: k.new_enquiries, label: 'New enquiries', icon: 'inbox', tone: k.new_enquiries > 0 ? 'warn' : 'idle', to: '/admin/enquiries', alert: k.new_enquiries > 0, help: 'Enquiries still marked New: nobody has replied yet.' });
       kpis.push({ n: k.open_enquiries, label: 'Open enquiries', icon: 'chat', tone: 'brand', to: '/admin/enquiries', help: 'New, contacted, quoted or waiting on the client.' });
     }
     if (can('bookings', 1)) kpis.push({ n: k.upcoming_bookings, label: 'Upcoming bookings', icon: 'calendar', tone: 'ok', to: '/admin/bookings', help: 'Bookings from today onward that are not cancelled or completed.' });
     if (can('bookings', 2)) {
-      kpis.push({ n: k.awaiting_advance, label: 'Awaiting advance', icon: 'wallet', tone: k.awaiting_advance > 0 ? 'warn' : 'idle', to: '/admin/bookings', alert: k.awaiting_advance > 0, help: 'Confirmed bookings with no advance recorded yet.' });
-      kpis.push({ n: k.unassigned, label: 'Need an artist', icon: 'brush', tone: k.unassigned > 0 ? 'bad' : 'idle', to: '/admin/bookings', alert: k.unassigned > 0, help: 'Confirmed bookings, or ones with the advance received, that have no artist assigned.' });
+      kpis.push({ n: k.awaiting_advance, label: 'Awaiting advance', hideZero: true, icon: 'wallet', tone: k.awaiting_advance > 0 ? 'warn' : 'idle', to: '/admin/bookings', alert: k.awaiting_advance > 0, help: 'Confirmed bookings with no advance recorded yet.' });
+      kpis.push({ n: k.unassigned, label: 'Need an artist', hideZero: true, icon: 'brush', tone: k.unassigned > 0 ? 'bad' : 'idle', to: '/admin/bookings', alert: k.unassigned > 0, help: 'Confirmed bookings, or ones with the advance received, that have no artist assigned.' });
     }
-    if (can('reviews', 2)) kpis.push({ n: k.pending_reviews, label: 'Reviews to moderate', icon: 'star', tone: k.pending_reviews > 0 ? 'warn' : 'idle', to: '/admin/reviews', help: 'Client reviews waiting for approval before they can appear on the site.' });
-    if (can('services', 2)) kpis.push({ n: k.items_needing_review, label: 'Marked “needs review”', icon: 'alert', tone: k.items_needing_review > 0 ? 'warn' : 'idle', to: '/admin/services', alert: k.items_needing_review > 0, help: 'Services, package templates, builder options, FAQs and pages flagged to be checked.' });
+    if (can('reviews', 2)) kpis.push({ n: k.pending_reviews, label: 'Reviews to moderate', hideZero: true, icon: 'star', tone: k.pending_reviews > 0 ? 'warn' : 'idle', to: '/admin/reviews', help: 'Client reviews waiting for approval before they can appear on the site.' });
+    if (can('services', 2)) kpis.push({ n: k.items_needing_review, label: 'Marked “needs review”', hideZero: true, icon: 'alert', tone: k.items_needing_review > 0 ? 'warn' : 'idle', to: '/admin/services', alert: k.items_needing_review > 0, help: 'Services, package templates, builder options, FAQs and pages flagged to be checked.' });
     if (k.advance_received_month !== undefined) kpis.push({ n: Number(k.advance_received_month), label: 'Advance this month', icon: 'wallet', tone: 'ok', format: (n) => formatMoney(n), help: 'Total advance recorded since the start of this month.' });
   }
 
@@ -102,8 +111,10 @@ export default function Dashboard() {
       </div>
       {err && <div className="error">{err}</div>}
       {!k && !err ? <ASkel rows={4} /> : (
-        <div className="kpis">{kpis.map((p, i) => <Kpi key={p.label} {...p} index={i} />)}</div>
+        <div className="kpis">{kpis.filter((p) => !(p.hideZero && !Number(p.n))).map((p, i) => <Kpi key={p.label} {...p} index={i} />)}</div>
       )}
+
+      {can('tasks', 1) && <div style={{ marginTop: 18 }}><MyTasksPanel /></div>}
 
       <div className="a-grid two" style={{ marginTop: 18 }}>
         {can('bookings', 1) && (

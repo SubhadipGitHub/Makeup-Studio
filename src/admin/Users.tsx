@@ -30,7 +30,7 @@ export default function Users() {
   const save = async () => {
     if (!editing) return;
     setErr(null);
-    const { error } = await supabase.from('staff').update({ name: editing.name, roles: editing.roles, active: editing.active, notify_new_enquiries: editing.notify_new_enquiries }).eq('id', editing.id);
+    const { error } = await supabase.from('staff').update({ name: editing.name, roles: editing.roles, active: editing.active, notify_new_enquiries: editing.notify_new_enquiries, notify_daily_digest: editing.notify_daily_digest }).eq('id', editing.id);
     if (error) { setErr(errorText(error)); return; }
     if (can('artists', 3)) {
       // link / unlink artist profile
@@ -62,7 +62,7 @@ export default function Users() {
               <td><strong>{r.name || '—'}</strong>{r.id === me?.id && <span className="small muted"> (you)</span>}</td>
               <td>{r.email}</td>
               <td>{r.roles.length ? r.roles.map((x: Role) => <Badge key={x}>{ROLE_LABEL[x] ?? x}</Badge>) : <span className="muted">No access yet</span>}</td>
-              <td><Badge kind={r.active ? 'on' : 'off'}>{r.active ? 'Active' : 'Disabled'}</Badge>{r.active && r.notify_new_enquiries !== false && <span className="small muted" style={{ display: 'block', marginTop: 4 }}>Gets enquiry emails</span>}</td>
+              <td><Badge kind={r.active ? 'on' : 'off'}>{r.active ? 'Active' : 'Disabled'}</Badge>{r.active && r.notify_new_enquiries !== false && <span className="small muted" style={{ display: 'block', marginTop: 4 }}>Gets enquiry emails</span>}{r.active && r.notify_daily_digest !== false && <span className="small muted" style={{ display: 'block' }}>Gets the morning summary</span>}</td>
               <td>{r.last_login ? formatDateTime(r.last_login) : '—'}</td>
               {editable && <td><button className="btn ghost small" onClick={() => setEditing({ ...r, artist_id: artists.find((a) => a.user_id === r.id)?.id ?? '' })}>Edit</button></td>}
             </tr>
@@ -109,6 +109,7 @@ export default function Users() {
             )}
             <div className="row"><Toggle checked={!!editing.active} disabled={editing.id === me?.id} onChange={(v) => setEditing({ ...editing, active: v })} label="Active" /> <span>Active</span></div>
             <div className="row"><Toggle checked={editing.notify_new_enquiries !== false} onChange={(v) => setEditing({ ...editing, notify_new_enquiries: v })} label="Email me new enquiries" /> <span>Email new website enquiries</span></div>
+            <div className="row"><Toggle checked={editing.notify_daily_digest !== false} onChange={(v) => setEditing({ ...editing, notify_daily_digest: v })} label="Morning summary" /> <span>Morning summary of tasks, payments and supplies due <span className="muted small">(only on days with something due)</span></span></div>
             <span className="hint">Sent only to active people whose role can see enquiries.</span>
           </div>
         </Modal>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase, errorText } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
@@ -8,6 +8,11 @@ import { BOOKING_STATUS_LABEL, BOOKING_STATUSES } from '../lib/types';
 import { ASkel, Badge, Modal, type Row } from './Crud';
 import { Empty, Help, Icon } from '../components/ui';
 import { BookingInvoices } from './Invoices';
+import { Journey } from './Journey';
+import { TaskPanel } from './Tasks';
+import { PaymentPanel } from './Payments';
+import { CostPanel } from './Procurement';
+import { addDays } from './ops';
 
 /** Mirrors public.allowed_booking_transitions() in the database. */
 export const TRANSITIONS: Record<string, string[]> = {
@@ -19,30 +24,6 @@ export const TRANSITIONS: Record<string, string[]> = {
   completed: [], cancelled: [],
 };
 
-const STEPS = ['approved', 'confirmed', 'artist_assigned', 'deposit_received', 'completed'];
-
-/** Booking progress as a stepper; cancelled and rescheduled show as a state on top. */
-function Stepper({ status }: { status: string }) {
-  const at = STEPS.indexOf(status);
-  const off = status === 'cancelled' || status === 'rescheduled';
-  return (
-    <div className={`stepper ${off ? `is-${status}` : ''}`}>
-      {off && <div className={`stepper-flag tone-${status === 'cancelled' ? 'bad' : 'warn'}`}><Icon name={status === 'cancelled' ? 'close' : 'calendar'} size={14} />{BOOKING_STATUS_LABEL[status]}</div>}
-      <ol>
-        {STEPS.map((s, i) => {
-          const state = off ? 'todo' : i < at || status === 'completed' ? 'done' : i === at ? 'current' : 'todo';
-          return (
-            <li key={s} className={state} style={{ '--i': i } as CSSProperties}>
-              <span className="stepper-dot">{state === 'done' ? <Icon name="check" size={13} /> : i + 1}</span>
-              <span className="stepper-label">{BOOKING_STATUS_LABEL[s]}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
 export function BookingList() {
   const nav = useNavigate();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -53,8 +34,10 @@ export function BookingList() {
       .then(({ data }) => setRows((data as Row[]) ?? []));
   }, []);
   const filtered = useMemo(() => (rows ?? []).filter((r) => {
-    if (status === 'active' && ['cancelled', 'completed'].includes(r.status)) return false;
-    if (status !== 'active' && status && r.status !== status) return false;
+    if (status === 'active' && (['cancelled', 'completed'].includes(r.status) || r.closed_at)) return false;
+    if (status === 'to_close' && (!['cancelled', 'completed'].includes(r.status) || r.closed_at)) return false;
+    if (status === 'closed' && !r.closed_at) return false;
+    if (!['active', 'to_close', 'closed', ''].includes(status) && r.status !== status) return false;
     if (when === 'upcoming' && r.event_date && r.event_date < todayISO()) return false;
     if (when === 'past' && (!r.event_date || r.event_date >= todayISO())) return false;
     return true;
@@ -65,7 +48,7 @@ export function BookingList() {
       <div className="a-top">
         <h1>Bookings</h1>{rows && <span className="a-count" key={filtered.length}>{filtered.length}</span>}<span className="spacer" />
         <select className="select" style={{ maxWidth: 170, minHeight: 38 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
-          <option value="active">Active</option><option value="">All</option>
+          <option value="active">Active</option><option value="to_close">Needs closing</option><option value="closed">Closed</option><option value="">All</option>
           {BOOKING_STATUSES.map((s) => <option key={s} value={s}>{BOOKING_STATUS_LABEL[s]}</option>)}
         </select>
         <select className="select" style={{ maxWidth: 140, minHeight: 38 }} value={when} onChange={(e) => setWhen(e.target.value)} aria-label="When">
@@ -83,7 +66,7 @@ export function BookingList() {
                   <td>{r.reference}</td><td>{r.customer?.name ?? '—'}</td><td>{r.location ?? '—'}</td>
                   <td>{artistsOf(r) || <span className="a-flag">Unassigned</span>}</td>
                   <td>{r.deposit_status === 'received' ? (r.deposit_amount != null ? formatMoney(r.deposit_amount) : 'Received') : r.deposit_status === 'refunded' ? 'Refunded' : <span className="muted">—</span>}</td>
-                  <td><Badge kind={r.status}>{BOOKING_STATUS_LABEL[r.status]}</Badge></td>
+                  <td><Badge kind={r.status}>{BOOKING_STATUS_LABEL[r.status]}</Badge>{r.closed_at && <span className="small muted" style={{ display: 'block', marginTop: 4 }}>Closed</span>}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -121,6 +104,13 @@ export function BookingDetail() {
   const [assigned, setAssigned] = useState<Row[]>([]);
   const [artists, setArtists] = useState<Row[]>([]);
   const [refunds, setRefunds] = useState<Row[]>([]);
+  const [payments, setPayments] = useState<Row[] | null>(null);
+  const [costs, setCosts] = useState<Row[] | null>(null);
+  const [reviews, setReviews] = useState<Row[] | null>(null);
+  const [enquiry, setEnquiry] = useState<Row | null>(null);
+  const [enqHistory, setEnqHistory] = useState<Row[] | null>(null);
+  const [closing, setClosing] = useState<{ issues: Row[] } | null>(null);
+  const [closeNote, setCloseNote] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [action, setAction] = useState<string | null>(null);
@@ -143,6 +133,16 @@ export function BookingDetail() {
       can('deposits', 3) ? supabase.from('refunds').select('*').eq('booking_id', id).order('recorded_at') : Promise.resolve({ data: [] }),
     ]);
     setHistory((h.data as Row[]) ?? []); setAssigned((a.data as Row[]) ?? []); setRefunds((r.data as Row[]) ?? []);
+    const enqId = (data as Row)?.enquiry_id as string | null;
+    const [p, c, rv, e, eh] = await Promise.all([
+      can('payments', 2) ? supabase.from('booking_payments').select('*').eq('booking_id', id) : Promise.resolve({ data: null }),
+      can('procurement', 1) ? supabase.from('booking_costs').select('*').eq('booking_id', id).order('created_at') : Promise.resolve({ data: null }),
+      supabase.from('reviews').select('id,created_at,state').eq('booking_id', id),
+      enqId && can('enquiries', 2) ? supabase.from('enquiries').select('id,created_at,status,close_reason').eq('id', enqId).maybeSingle() : Promise.resolve({ data: null }),
+      enqId && can('enquiries', 2) ? supabase.from('enquiry_status_history').select('*').eq('enquiry_id', enqId).order('changed_at') : Promise.resolve({ data: null }),
+    ]);
+    setPayments(p.data as Row[] | null); setCosts(c.data as Row[] | null); setReviews((rv.data as Row[] | null) ?? null);
+    setEnquiry(e.data as Row | null); setEnqHistory(eh.data as Row[] | null);
   }, [id, can]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { supabase.from('artists').select('id,name,active').eq('active', true).order('name').then(({ data }) => setArtists((data as Row[]) ?? [])); }, []);
@@ -170,6 +170,20 @@ export function BookingDetail() {
     if (!res.assigned) { setConflicts(res.conflicts); return; }
     setConflicts(null); setPickArtist(''); setMsg('Artist assigned'); void load();
   };
+  const tryClose = async (force: boolean) => {
+    setErr(null); setMsg(null);
+    const { data, error } = await supabase.rpc('close_booking', { p_booking: b.id, p_note: closeNote || null, p_force: force });
+    if (error) { setErr(errorText(error)); return; }
+    const res = data as { closed: boolean; issues: Row[] };
+    if (!res.closed) { setClosing({ issues: res.issues }); return; }
+    setClosing(null); setCloseNote(''); setMsg('Booking closed'); void load();
+  };
+  const reopen = () => run(() => supabase.rpc('reopen_booking', { p_booking: b.id }) as never, 'Booking reopened');
+  const reviewUrl = `${window.location.origin}/review?ref=${encodeURIComponent(b.reference)}`;
+  const askReview = () => {
+    if (!b.review_requested_at) void run(() => supabase.rpc('mark_review_requested', { p_booking: b.id }) as never, 'Marked as review requested');
+  };
+  const clientWa = c ? (c.whatsapp_same === false && c.whatsapp ? c.whatsapp : c.phone) : null;
   const unassign = (artistId: string) => run(() => supabase.from('booking_artists').delete().eq('booking_id', b.id).eq('artist_id', artistId) as never, 'Artist removed');
 
   return (
@@ -202,8 +216,8 @@ export function BookingDetail() {
           </div>
 
           <div className="a-panel">
-            <h3 className="a-h3">Status<Help>Approved holds the date. Confirm once the client accepts, then record the advance and assign an artist in either order.</Help></h3>
-            <Stepper status={b.status} />
+            <h3 className="a-h3">Journey<Help>From the first enquiry to a closed, reviewed booking. Approved holds the date; confirm once the client accepts, then record the advance and assign an artist in either order. After the event, collect the balance, ask for a review and close the booking.</Help></h3>
+            <Journey enquiry={enquiry} enquiryHistory={enqHistory} booking={b} history={history} artistAssigned={assigned.length > 0} payments={payments} costs={costs} reviews={reviews} />
             {(manage || (isArtistOnly && next.includes('completed'))) && next.length > 0 && (
               <div className="row">
                 {next.filter((s) => manage || s === 'completed').filter((s) => s !== 'deposit_received').map((s) => (
@@ -213,6 +227,26 @@ export function BookingDetail() {
               </div>
             )}
             {b.status === 'cancelled' && can('deposits', 3) && <button className="btn small" style={{ marginTop: 8 }} onClick={() => setAction('refund')}>Record refund</button>}
+            {manage && ['completed', 'cancelled'].includes(b.status) && (
+              <div className="close-box">
+                {b.closed_at ? (
+                  <>
+                    <span><Icon name="check" size={16} /> Closed {formatDate(b.closed_at)}{b.close_note ? ` · ${b.close_note}` : ''}</span>
+                    <button className="btn ghost small" onClick={reopen}>Reopen</button>
+                  </>
+                ) : (
+                  <>
+                    {b.status === 'completed' && clientWa && (
+                      <a className={`btn small ${b.review_requested_at ? 'ghost' : ''}`} href={whatsappHref(clientWa, settings?.country_dial_code, `Hi ${String(c?.name ?? '').split(' ')[0]}! Thank you for choosing ${settings?.business_name ?? 'us'}. If you have a minute, we'd love a review of your experience: ${reviewUrl}`)}
+                        target="_blank" rel="noreferrer" onClick={askReview}><Icon name="star" size={16} />{b.review_requested_at ? 'Ask again' : 'Ask for a review'}</a>
+                    )}
+                    {b.status === 'completed' && b.review_requested_at && <span className="small muted">Review requested {formatDate(b.review_requested_at)}</span>}
+                    <span className="spacer" />
+                    <button className="btn small" onClick={() => void tryClose(false)}><Icon name="check" size={16} />Close booking</button>
+                  </>
+                )}
+              </div>
+            )}
             <h4 style={{ marginTop: 20, fontFamily: 'var(--font-body)', fontSize: '.72rem', textTransform: 'uppercase', letterSpacing: '.14em' }} className="muted">History</h4>
             <ul className="timeline">
               {history.map((h, i) => (
@@ -230,6 +264,10 @@ export function BookingDetail() {
               {refunds.map((r) => <p key={r.id} className="small">{formatDateTime(r.recorded_at)} · {r.amount != null ? formatMoney(r.amount) : 'Amount not set'} · <Badge kind={r.status === 'paid' ? 'on' : r.status}>{r.status}</Badge> {r.reason}</p>)}
             </div>
           )}
+
+          <TaskPanel bookingId={b.id} defaultDue={b.event_date && b.event_date > todayISO() ? addDays(b.event_date, -1) : todayISO()} />
+          {!isArtistOnly && <PaymentPanel booking={b} customer={c} rows={payments} onChange={load} />}
+          <CostPanel booking={b} rows={costs} onChange={load} showMargin={can('payments', 2)} />
 
           {manage && (
             <div className="a-panel">
@@ -250,7 +288,7 @@ export function BookingDetail() {
               <p style={{ margin: 0 }}><strong>{c.name}</strong></p>
               <p className="small">{c.phone}</p>
               <a className="btn small" href={whatsappHref(c.whatsapp_same ? c.phone : c.whatsapp || c.phone, settings?.country_dial_code, `Hi ${c.name.split(' ')[0]}! About your booking ${b.reference}: `)} target="_blank" rel="noreferrer"><Icon name="chat" size={16} />WhatsApp</a>
-              {b.status === 'completed' && <p className="small muted" style={{ marginTop: 10 }}>Review link: {window.location.origin}/review?ref={b.reference}</p>}
+              {b.status === 'completed' && <p className="small muted" style={{ marginTop: 10, overflowWrap: 'anywhere' }}>Review link: {reviewUrl}</p>}
             </div>
           )}
           {!isArtistOnly && <BookingInvoices bookingId={b.id} />}
@@ -291,6 +329,24 @@ export function BookingDetail() {
             <div className="field"><label>{action === 'cancelled' ? 'Reason *' : 'Note (optional)'}</label><textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} /></div>
             <CustomerEmailNote email={c?.email as string | undefined} />
             <button className="btn small" onClick={() => changeStatus(action)}>Confirm</button>
+          </div>
+        </Modal>
+      )}
+      {closing && (
+        <Modal title="Close this booking?" onClose={() => setClosing(null)}>
+          <div className="a-form">
+            <p style={{ margin: 0 }}>A few things are still open:</p>
+            <ul className="close-issues">
+              {closing.issues.map((i) => <li key={i.code}>{
+                i.code === 'balance' ? `${formatMoney(Number(i.amount))} of the quote has not been received.`
+                : i.code === 'review' ? 'The client has not been asked for a review.'
+                : i.code === 'supplies' ? `${i.count} planned item${i.count > 1 ? 's are' : ' is'} not bought yet.`
+                : i.code === 'actuals' ? `${i.count} bought item${i.count > 1 ? 's have' : ' has'} no actual cost.`
+                : i.code === 'refund' ? `${i.count} refund${i.count > 1 ? 's are' : ' is'} still pending.`
+                : i.code === 'tasks' ? `${i.count} task${i.count > 1 ? 's are' : ' is'} still open. Closing skips ${i.count > 1 ? 'them' : 'it'}.` : i.code}</li>)}
+            </ul>
+            <div className="field"><label htmlFor="close-note">Note (optional)</label><input id="close-note" className="input" value={closeNote} onChange={(e) => setCloseNote(e.target.value)} placeholder="e.g. Balance written off as a goodwill discount" /></div>
+            <div className="row"><button className="btn small" onClick={() => void tryClose(true)}>Close anyway</button><button className="btn ghost small" onClick={() => setClosing(null)}>Not yet</button></div>
           </div>
         </Modal>
       )}

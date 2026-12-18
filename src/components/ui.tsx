@@ -54,6 +54,8 @@ const ICONS: Record<string, ReactNode> = {
   chevL: <path d="M14.5 5.5 8 12l6.5 6.5" />,
   chevR: <path d="M9.5 5.5 16 12l-6.5 6.5" />,
   trash: <path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13.5h9l1-13.5" />,
+  tasks: <><path d="M10 6.5h10M10 12h10M10 17.5h10" /><path d="M3.5 6.5l1.6 1.6 2.6-2.8M3.5 12l1.6 1.6 2.6-2.8" /><circle cx="5.3" cy="17.5" r="1.4" /></>,
+  cart: <><path d="M2.8 4h2.4l2.3 10.6a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L21 7.3H6.1" /><circle cx="9.5" cy="19.6" r="1.3" /><circle cx="17" cy="19.6" r="1.3" /></>,
   wallet: <><rect x="3.5" y="6" width="17" height="13" rx="3" /><path d="M3.5 10h17M16 14.5h1.5" /></>,
   alert: <><path d="M12 4 21 19.5H3z" /><path d="M12 10v4M12 17h.01" /></>,
   chart: <path d="M4 20V11M10 20V5M16 20v-7M21 20H3" />,

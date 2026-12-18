@@ -49,9 +49,10 @@ The Board sets the amount in proportion to the business. For a small studio the 
 | Name, phone, WhatsApp, email, contact preference, consent time | `customers` | Staff with client access | Reply and arrange bookings |
 | Event dates, venue, area, people, looks, message, package | `enquiries` | Staff with enquiry access | Quote and check availability |
 | Booking, location, notes, advance, refunds, status history | `bookings` and related tables | Staff with booking access. Artists see only their own bookings. | Deliver the service, keep accounts |
+| Tasks and their notes, payment schedule with method and reference, supplies and costs, closing note | `tasks`, `booking_payments`, `booking_costs`, `bookings` | Staff with task, payment or procurement access. Artists see only their own tasks and the supplies for their bookings. | Plan and deliver the work, keep accounts |
 | Name, address, GSTIN on invoices | `invoices` | Owner and manager | Tax law |
 | Reviews, photos with consent | `reviews` | Public once approved | Marketing, with permission |
-| Emails sent, with recipient and contents | `notifications` | Staff | Record of messages sent |
+| Emails sent, with recipient and contents | `notifications` | Staff | Record of messages sent. The staff morning summary names bookings by reference only. |
 | IP address, browser, record copies | `audit_log` | Owner | Security, Rule 8(3) |
 | IP address, last 10 digits of phone | `rate_events` | Nobody through the app | Spam protection |
 
@@ -76,6 +77,7 @@ Transfers abroad are allowed unless the government restricts a country (s.16). N
 | Enquiry that never became a booking | 12 months after its last update | Message, venue, area, notes, package and campaign data cleared. Reference, dates and status kept for statistics. |
 | Client with no enquiry activity for 12 months, and no booking or invoice in the last 8 years | — | Fully erased with `erase_customer_data` |
 | Bookings and issued invoices | 8 years from the event or invoice date | Client erased as above. Issued invoices keep their copy of the billing details, which GST law requires. |
+| Free-text notes on tasks, payments, supplies and the closing note | With the client | Cleared when the client is erased. Amounts, dates and statuses stay with the booking for the accounts. |
 | Activity log | 1 year | Copies of records about people removed. IP address and browser removed from every row. |
 | Rate-limit records | 1 year | Deleted |
 | Sent-email records | 1 year | Recipient and contents cleared |

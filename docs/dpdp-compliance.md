@@ -55,6 +55,7 @@ The Board sets the amount in proportion to the business. For a small studio the 
 | Emails sent, with recipient and contents | `notifications` | Staff | Record of messages sent. The staff morning summary names bookings by reference only. |
 | IP address, browser, record copies | `audit_log` | Owner | Security, Rule 8(3) |
 | IP address, last 10 digits of phone | `rate_events` | Nobody through the app | Spam protection |
+| Razorpay link, payment id, amount, method | `booking_payments`, `payment_events` | Payments (events: owner) | Recording online payments. Webhook events keep no client name, phone or email. |
 | Calendar link hash, when it was last read | `calendar_feeds` | The person and the owner | Calendar subscriptions. The feed itself carries booking references, looks, area and artist names, never client details. |
 
 ## Processors
@@ -65,6 +66,7 @@ The Board sets the amount in proportion to the business. For a small studio the 
 | Vercel | Website hosting | Visitor IP addresses in request logs | Global network |
 | Resend | Email | Recipient name, email, message | May be outside India |
 | Google Fonts | Fonts | Visitor IP address | Global network |
+| Razorpay (if online payments are on) | Payment links and checkout | Client name, phone, email (if given), amount, booking reference; what the client enters at checkout | India |
 | Google (sign-in) | Optional staff sign-in; never used for clients | Staff name, email, profile picture link | Outside India |
 | WhatsApp (Meta) | Messages the client chooses to send | What the client sends | Outside India |
 

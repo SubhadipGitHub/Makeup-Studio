@@ -55,6 +55,7 @@ const SECTIONS: Section[] = [
       { name: 'daily_booking_capacity', label: 'Bookings per day before a date shows “please ask”', type: 'number' },
       { name: 'send_enquiry_confirmation', label: 'Email customers a confirmation', type: 'bool', help: 'Customers who give an email address get a short receipt with their reference and your WhatsApp number. It never repeats their message.' },
       { name: 'send_booking_status_emails', label: 'Email customers when their booking status changes', type: 'bool', help: 'Approved, confirmed, artist assigned, advance received, rescheduled, cancelled and completed. Staff notes and cancellation reasons are never included.' },
+      { name: 'online_payments', label: 'Take payments online (Razorpay payment links)', type: 'bool', help: 'Adds a Payment link button to due payments, which you send on WhatsApp. The client pays by UPI, card or net banking, and the payment is marked paid by itself. Needs the Razorpay keys saved in Supabase first (see the README); Razorpay charges about 2% a payment.' },
       { name: 'notification_sender', label: 'Send customer and team emails from', type: 'text', help: 'An address on the domain verified in Resend, e.g. enquiries@yourdomain.com. Who on the team receives new-enquiry emails is set per person under Team & access. Customer replies go to the Contact email, if set.' },
     ],
   },

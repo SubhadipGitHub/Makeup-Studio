@@ -58,7 +58,8 @@ const tables: Record<string, unknown[]> = {
     { id: 3, booking_id: 'b1', from_status: 'confirmed', to_status: 'deposit_received', changed_at: at(-6) },
   ],
   booking_artists: [{ booking_id: 'b1', artist_id: 'a1', artist: { id: 'a1', name: 'Lead Artist', speciality: 'Bridal' } }],
-  artists: [{ id: 'a1', name: 'Lead Artist', active: true }],
+  artists: [{ id: 'a1', name: 'Lead Artist', active: true, user_id: 'u1' }],
+  calendar_feeds: [{ id: 'f1', staff_id: 'u1', scope: 'studio', created_at: at(-5), last_used_at: at(-1), revoked_at: null }],
   booking_payments: payments.map((p) => ({ ...p, booking: byId(p.booking_id) })),
   booking_costs: costs.map((c) => ({ ...c, booking })),
   tasks,
@@ -78,6 +79,7 @@ const rpcs: Record<string, unknown> = {
   },
   close_booking: { closed: false, issues: [{ code: 'balance', amount: 13000 }, { code: 'review' }, { code: 'tasks', count: 1 }] },
   submit_enquiry: { reference: 'MMA-2612-E2ETS', tracking_enabled: false },
+  create_calendar_feed: { id: 'f2', token: 'e2e_token_0123456789abcdefghijklmn' },
 };
 
 function session() {

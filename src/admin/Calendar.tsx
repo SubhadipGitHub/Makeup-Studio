@@ -7,6 +7,7 @@ import { formatDate, todayISO } from '../lib/format';
 import { BOOKING_STATUS_LABEL } from '../lib/types';
 import { Badge, Modal, type Row } from './Crud';
 import { Dot, Help, Icon } from '../components/ui';
+import CalendarFeeds from './CalendarFeeds';
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -22,6 +23,7 @@ export default function Calendar() {
   const [day, setDay] = useState<string | null>(null);
   const [form, setForm] = useState({ state: 'blocked', artist_id: '', note: '' });
   const [err, setErr] = useState<string | null>(null);
+  const [subscribe, setSubscribe] = useState(false);
   const manage = can('availability', 3);
 
   const days = useMemo(() => {
@@ -82,6 +84,7 @@ export default function Calendar() {
           <button className="a-icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} aria-label="Next month"><Icon name="chevR" size={18} /></button>
         </div>
         <button className="btn ghost small" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); }}>Today</button>
+        <button className="btn ghost small" onClick={() => setSubscribe(true)}><Icon name="calendar" size={16} />Add to your calendar</button>
       </div>
       <div className="cal-legend">
         <span><Dot tone="warn" />Held: approved, awaiting confirmation</span>
@@ -103,6 +106,8 @@ export default function Calendar() {
           );
         })}
       </div>
+
+      {subscribe && <CalendarFeeds linkedToArtist={myArtistIds.length > 0} onClose={() => setSubscribe(false)} />}
 
       {day && sel && (
         <Modal title={formatDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => { setDay(null); setErr(null); }}>

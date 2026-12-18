@@ -39,6 +39,23 @@ and Rescheduled → Confirmed. A booking's status can only change through
 updates. Every transition is written to `booking_status_history`, which API roles cannot
 update or delete.
 
+### Calendar links
+
+Calendar → **Add to your calendar** creates a private link that Google, Apple or Outlook calendar
+subscribes to. **My bookings** (for people whose login is linked to an artist profile) lists the
+bookings that artist is assigned to; **Whole studio** (needs bookings View) lists every booking.
+Both add the person's own open tasks that have a due date. Events are all-day, one per booking
+day, from 30 days back to about a year ahead; approved and rescheduled bookings show as tentative,
+and cancelled ones drop out.
+
+Events carry the booking reference, looks, area, status, artists and a link to the booking in
+admin, never the client's name, phone, email, venue or notes, because calendar apps copy events
+to Google, Apple or Microsoft. The link is shown once; only a hash of it is stored. Each fetch
+re-checks that the person is still active and allowed to see the feed, so removing the link,
+their roles or their artist link empties it at the calendar's next refresh (Google refreshes
+every few hours, sometimes up to a day). Each person can have five live links. Deactivating
+someone under Team & access empties all of theirs straight away.
+
 ### Invoices
 
 Created from a booking (or from scratch) under Admin → Invoices, edited as a draft with a live
@@ -103,9 +120,11 @@ supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 function
                        0013 privacy: erasure, data export, retention job
                        0014 booking operations: tasks, payment schedule, supplies and costs, closure, morning summary
                        0015 Google sign-in: names new accounts from Google profiles
+                       0016 calendar links for Google, Apple and Outlook calendars
 supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
                        notify-booking: emails the customer when their booking status changes
                        notify-digest: emails each team member a morning summary of tasks, payments and supplies
+                       calendar-feed: serves a team member's private calendar link as an iCalendar feed
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
 src/lib/               supabase client, site/branding context, auth/permissions, formatting
 src/components/        layout, enquiry form, shared UI
@@ -180,6 +199,8 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
      summary through the service role) and add
      `select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notify-digest', 'notify_digest_url');`.
      Migration 0014 schedules it with pg_cron (job `ops-digest`, 02:17 UTC = 07:47 IST).
+   - Calendar links: `supabase functions deploy calendar-feed --no-verify-jwt`. Calendar apps can't
+     sign in, so the random token in each link is the credential. It needs no secrets.
    - Each attempt is recorded in `notifications` (channel `email`): `sent`, `failed` with the
      Resend error, or `not_connected` listing what's missing. Failed attempts can be retried by
      calling the function again with the enquiry id.
@@ -213,13 +234,17 @@ Every pull request runs `.github/workflows/ci.yml`:
   in a transaction that is rolled back. They cover access per role (anonymous visitors, staff
   with no role, artists, content managers, owners), the public enquiry and tracking functions
   and their rate limits, the booking lifecycle, tasks, payments, supplies and closing, invoice
-  totals, numbering and deletion, and client data export and erasure.
+  totals, numbering and deletion, client data export and erasure, Google sign-up names, and
+  calendar links (who can create which, what they show, and that losing access empties them).
+- **Unit tests:** `tests/unit/*.test.ts` run under Node; the calendar feed's iCalendar output
+  is parsed with ical.js the way a calendar app would read it.
 
 To run them locally (the database tests need Docker):
 
 ```
 npx playwright install chromium   # once
 npm run test:e2e
+npm run test:unit                  # calendar feed output, parsed with ical.js
 npm run db:start                   # local Postgres on port 54322 with all migrations
 npm run test:sql
 npm run db:reset                   # start again from a blank database after changing a migration

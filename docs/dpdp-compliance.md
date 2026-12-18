@@ -55,6 +55,7 @@ The Board sets the amount in proportion to the business. For a small studio the 
 | Emails sent, with recipient and contents | `notifications` | Staff | Record of messages sent. The staff morning summary names bookings by reference only. |
 | IP address, browser, record copies | `audit_log` | Owner | Security, Rule 8(3) |
 | IP address, last 10 digits of phone | `rate_events` | Nobody through the app | Spam protection |
+| Calendar link hash, when it was last read | `calendar_feeds` | The person and the owner | Calendar subscriptions. The feed itself carries booking references, looks, area and artist names, never client details. |
 
 ## Processors
 

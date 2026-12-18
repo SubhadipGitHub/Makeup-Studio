@@ -65,6 +65,9 @@ from the browser.
 Super Admin, Business Owner, Studio Manager, Makeup Artist, Inventory Manager and Content
 Manager. The matrix is in `role_permissions` (seeded in `0004_seed_platform.sql`) and can be
 viewed under Admin → Team & access. RLS policies and RPCs enforce it through `public.can(area, level)`.
+Migration 0014 adds three areas: `tasks` (owners and managers full, artists and others their own),
+`payments` (owners full, managers edit) and `procurement` (owners and inventory managers full,
+managers edit, artists see the supplies on their own bookings).
 
 ### Audit
 
@@ -98,8 +101,10 @@ supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 function
                        0006 public RPC hardening · 0007 portrait illustration flag · 0008 enquiry email, link previews
                        0009 customer confirmation switch · 0010 booking status emails · 0011 invoices · 0012 Google reviews
                        0013 privacy: erasure, data export, retention job
+                       0014 booking operations: tasks, payment schedule, supplies and costs, closure, morning summary
 supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
                        notify-booking: emails the customer when their booking status changes
+                       notify-digest: emails each team member a morning summary of tasks, payments and supplies
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
 src/lib/               supabase client, site/branding context, auth/permissions, formatting
 src/components/        layout, enquiry form, shared UI
@@ -156,6 +161,10 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
      (with a link to leave a review). Staff notes and cancellation reasons are never sent, and the
      status dialogs in admin say whether the client will be emailed. Settings → **Email customers
      when their booking status changes** turns it off.
+   - Morning summary: deploy `notify-digest` the same way (`--no-verify-jwt`; it only reads the
+     summary through the service role) and add
+     `select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notify-digest', 'notify_digest_url');`.
+     Migration 0014 schedules it with pg_cron (job `ops-digest`, 02:17 UTC = 07:47 IST).
    - Each attempt is recorded in `notifications` (channel `email`): `sent`, `failed` with the
      Resend error, or `not_connected` listing what's missing. Failed attempts can be retried by
      calling the function again with the enquiry id.
@@ -206,7 +215,9 @@ npm run build                # typecheck + production build
 - Emails sent: Supabase Auth (sign-up, magic link, password reset) through the custom SMTP sender,
   and new website enquiries (to the team, and a confirmation to the customer) through the
   `notify-enquiry` function, and booking status changes to the customer through `notify-booking`.
-- Payments are recorded manually (amount and method); there is no payment gateway.
+- Payments are recorded manually (amount and method); there is no payment gateway. Payment
+  reminders are WhatsApp messages a staff member sends from a prefilled link; nothing is sent to
+  clients automatically.
 - Invoices are printed or saved as PDF from the browser and sent by hand; they aren't emailed
   automatically. There are no credit notes or receipt vouchers for advances yet, so a
   GST-registered studio taking advances should check with its accountant how to document them.

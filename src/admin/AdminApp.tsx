@@ -11,18 +11,38 @@ import { EnquiryDetail, EnquiryList } from './Enquiries';
 import { BookingDetail, BookingList } from './Bookings';
 import Calendar from './Calendar';
 import { InvoiceDetail, InvoiceList } from './Invoices';
+import { TaskList } from './Tasks';
+import { PaymentsPage } from './Payments';
+import { ProcurementPage } from './Procurement';
 import { CustomerDetail, CustomerList } from './Customers';
 import { Branding, Switches } from './Settings';
 import Users from './Users';
 import Audit from './Audit';
 import Dashboard from './Dashboard';
 
-interface NavItem { to: string; label: string; area: string; icon: string; min?: number; off?: boolean }
+interface NavItem { to: string; label: string; area: string; icon: string; min?: number; off?: boolean; badge?: number }
 interface NavGroup { title: string; items: NavItem[] }
+
+/** Open tasks of mine due today or earlier, for the nav badge. Refreshes as you move around. */
+function useMyDueCount() {
+  const { staff, can } = useAuth();
+  const { pathname } = useLocation();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!staff || !can('tasks', 1)) return;
+    const t = new Date();
+    const today = new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    void supabase.from('tasks').select('id, booking:bookings(status,closed_at)').eq('status', 'open').eq('assignee', staff.id).lte('due_date', today).limit(200)
+      .then(({ data }) => setCount(((data as unknown as { booking: { status: string; closed_at: string | null } | null }[]) ?? [])
+        .filter((r) => !r.booking || (r.booking.status !== 'cancelled' && !r.booking.closed_at)).length));
+  }, [staff, can, pathname]);
+  return count;
+}
 
 function useNav(): NavGroup[] {
   const { can } = useAuth();
   const { switches } = useSite();
+  const due = useMyDueCount();
   const groups: NavGroup[] = [
     { title: 'Overview', items: [{ to: '/admin', label: 'Dashboard', area: 'dashboard', icon: 'home', min: 1 }] },
     { title: 'Clients', items: [
@@ -31,6 +51,13 @@ function useNav(): NavGroup[] {
       { to: '/admin/calendar', label: 'Calendar', area: 'availability', icon: 'calendar', min: 1 },
       { to: '/admin/customers', label: 'Clients', area: 'customers', icon: 'users', min: 2 },
       { to: '/admin/invoices', label: 'Invoices', area: 'invoices', icon: 'receipt', min: 2 },
+    ] },
+    { title: 'Operations', items: [
+      { to: '/admin/tasks', label: 'Tasks', area: 'tasks', icon: 'tasks', min: 1, badge: due },
+      { to: '/admin/payments', label: 'Payments', area: 'payments', icon: 'wallet', min: 2 },
+      { to: '/admin/procurement', label: 'Shopping list', area: 'procurement', icon: 'cart', min: 2 },
+      { to: '/admin/supplies', label: 'Supplies catalogue', area: 'procurement', icon: 'box', min: 2 },
+      { to: '/admin/task-templates', label: 'Standard tasks', area: 'tasks', icon: 'layers', min: 3 },
     ] },
     { title: 'Catalogue', items: [
       { to: '/admin/services', label: 'Services', area: 'services', icon: 'sparkle' },
@@ -74,6 +101,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             <NavLink key={i.to} to={i.to} end={i.to === '/admin'} onClick={onNavigate}>
               <Icon name={i.icon} size={17} /><span className="a-nav-label">{i.label}</span>
               {i.off && <span className="off" title="Switched off on the public site">Off</span>}
+              {Boolean(i.badge) && <span className="a-nav-badge" aria-label={`${i.badge} due`}>{i.badge}</span>}
             </NavLink>
           ))}
         </div>
@@ -314,6 +342,11 @@ function AdminRoutes() {
           <Route path="customers/:id" element={<Gate area="customers"><CustomerDetail /></Gate>} />
           <Route path="invoices" element={<Gate area="invoices"><InvoiceList /></Gate>} />
           <Route path="invoices/:id" element={<Gate area="invoices"><InvoiceDetail /></Gate>} />
+          <Route path="tasks" element={<Gate area="tasks" min={1}><TaskList /></Gate>} />
+          <Route path="payments" element={<Gate area="payments"><PaymentsPage /></Gate>} />
+          <Route path="procurement" element={<Gate area="procurement"><ProcurementPage /></Gate>} />
+          <Route path="supplies" element={<Gate area="procurement"><Crud config={R.supplyItems} /></Gate>} />
+          <Route path="task-templates" element={<Gate area="tasks" min={3}><Crud config={R.taskTemplates} /></Gate>} />
           <Route path="services" element={<Gate area="services"><Crud config={R.services} /></Gate>} />
           <Route path="add-ons" element={<Gate area="services"><Crud config={R.addOns} /></Gate>} />
           <Route path="templates" element={<Gate area="packages"><Crud config={R.templates} /></Gate>} />

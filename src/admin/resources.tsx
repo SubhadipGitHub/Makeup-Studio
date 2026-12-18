@@ -1,4 +1,10 @@
 import { Badge, cell, moneyCell, type CrudConfig, type Field, type Row } from './Crud';
+import { COST_CATEGORY_LABEL, TASK_KIND_LABEL } from './ops';
+
+const DONE_WHEN_SHORT: Record<string, string> = {
+  artist_assigned: 'When an artist is assigned', advance_paid: 'When the advance is paid', paid_in_full: 'When paid in full',
+  supplies_ready: 'When all supplies are bought', review_requested: 'When a review is requested', closed: 'When the booking is closed',
+};
 
 const reviewBadge = (r: Row) => (r.needs_review ? <Badge kind="review">Owner to confirm</Badge> : null);
 const visibleBadge = (r: Row) => (r.visible ? <Badge kind="on">Visible</Badge> : <Badge kind="off">Hidden</Badge>);
@@ -315,4 +321,52 @@ export const orders: CrudConfig = {
     { name: 'fulfilment_status', label: 'Fulfilment', type: 'select', required: true, options: ['placed', 'packed', 'shipped', 'delivered', 'returned', 'cancelled'].map((v) => ({ value: v, label: v })) },
     { name: 'tracking', label: 'Tracking', type: 'text' },
   ],
+};
+
+const opt = (m: Record<string, string>) => Object.entries(m).map(([value, label]) => ({ value, label }));
+
+export const supplyItems: CrudConfig = {
+  table: 'supply_items', title: 'Supplies catalogue', singular: 'Item', area: 'procurement',
+  orderBy: [{ column: 'category' }, { column: 'name' }],
+  description: 'Products and costs you plan for bookings again and again. Picking one on a booking fills in the usual price and shop; you can still change them there.',
+  filter: { field: 'category', options: opt(COST_CATEGORY_LABEL) },
+  columns: [
+    { key: 'name', label: 'Item' },
+    { key: 'category', label: 'Category', render: (r) => COST_CATEGORY_LABEL[r.category] ?? r.category },
+    { key: 'default_cost', label: 'Usual cost', render: moneyCell('default_cost') },
+    { key: 'vendor', label: 'Vendor / shop', render: (r) => cell(r.vendor) },
+    { key: 'active', label: 'Active' },
+  ],
+  fields: [
+    { name: 'name', label: 'Name', type: 'text', required: true },
+    { name: 'category', label: 'Category', type: 'select', required: true, options: opt(COST_CATEGORY_LABEL) },
+    { name: 'unit', label: 'Unit', type: 'text', help: 'e.g. bottle, pack, trip, day' },
+    { name: 'default_cost', label: 'Usual cost per unit (₹)', type: 'number' },
+    { name: 'vendor', label: 'Usual vendor / shop', type: 'text' },
+    { name: 'notes', label: 'Notes', type: 'textarea' },
+    { name: 'active', label: 'Active', type: 'bool' },
+  ],
+  defaults: { category: 'makeup_products', active: true },
+};
+
+export const taskTemplates: CrudConfig = {
+  table: 'task_templates', title: 'Standard tasks', singular: 'Standard task', area: 'tasks',
+  orderBy: [{ column: 'sort' }],
+  description: 'Every new booking gets these tasks. Due dates count from the event date or from the day the booking was created, and move with the event if it is rescheduled. Changes apply to bookings created from now on; “Add standard tasks” on a booking adds any it is missing.',
+  columns: [
+    { key: 'title', label: 'Task' },
+    { key: 'offset_days', label: 'Due', render: (r) => `${r.offset_days === 0 ? 'On' : `${Math.abs(r.offset_days)} day${Math.abs(r.offset_days) === 1 ? '' : 's'} ${r.offset_days < 0 ? 'before' : 'after'}`} ${r.anchor === 'event' ? 'the event' : 'booking'}` },
+    { key: 'done_when', label: 'Ticks itself off', render: (r) => (r.done_when ? DONE_WHEN_SHORT[r.done_when] : <span className="muted">No, tick by hand</span>) },
+    { key: 'active', label: 'Active' },
+  ],
+  fields: [
+    { name: 'title', label: 'Task', type: 'text', required: true },
+    { name: 'kind', label: 'Type', type: 'select', required: true, options: opt(TASK_KIND_LABEL) },
+    { name: 'anchor', label: 'Count the due date from', type: 'select', required: true, options: [{ value: 'event', label: 'The event date' }, { value: 'booking', label: 'The day the booking is created' }] },
+    { name: 'offset_days', label: 'Days after (negative = before)', type: 'number', required: true, help: 'e.g. -3 for three days before the event, 0 for the day itself.' },
+    { name: 'done_when', label: 'Tick off automatically', type: 'select', options: opt(DONE_WHEN_SHORT), help: 'Leave blank for tasks someone ticks by hand.' },
+    { name: 'sort', label: 'Order', type: 'number' },
+    { name: 'active', label: 'Active', type: 'bool' },
+  ],
+  defaults: { kind: 'general', anchor: 'event', offset_days: 0, sort: 100, active: true },
 };

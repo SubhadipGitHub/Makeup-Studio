@@ -1137,3 +1137,17 @@ table.t tr.st-new td:first-child { box-shadow: inset 3px 0 0 var(--warn); }
   .cost .due-chip { justify-self: start; }
   .cost .cost-status { grid-column: 2; justify-self: end; }
 }
+
+/* Google sign-in */
+.btn-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f; font: 500 .92rem/1 var(--font-body); cursor: pointer; transition: background .15s, box-shadow .15s; }
+.btn-google:hover { background: #f8f9fa; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.btn-google:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn-google:disabled { opacity: .6; cursor: default; }
+.row .btn-google { width: auto; }
+.a-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .76rem; margin: 2px 0; }
+.a-or::before, .a-or::after { content: ''; flex: 1; height: 1px; background: var(--a-line, #e6ded6); }
+.a-signins { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.a-signins li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--a-line, #e6ded6); border-radius: 12px; }
+.a-signins li > span { display: inline-flex; justify-content: center; color: var(--muted); }
+.a-signins li div { display: grid; gap: 1px; min-width: 0; }
+.a-signins small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }

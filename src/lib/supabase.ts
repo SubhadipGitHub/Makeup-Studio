@@ -5,6 +5,18 @@ const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VI
 
 export const supabaseConfigured = Boolean(url && key);
 
+/** Which sign-in providers the project has switched on (Supabase Auth's public settings). */
+export async function authProviders(): Promise<{ google: boolean }> {
+  if (!url || !key) return { google: false };
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+    const body = (await res.json()) as { external?: Record<string, boolean> };
+    return { google: Boolean(body.external?.google) };
+  } catch {
+    return { google: false };
+  }
+}
+
 export const supabase = createClient(url ?? 'http://localhost:54321', key ?? 'missing-key', {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });

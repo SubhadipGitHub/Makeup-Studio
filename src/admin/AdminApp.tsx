@@ -1,11 +1,13 @@
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import type { UserIdentity } from '@supabase/supabase-js';
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { supabase, errorText } from '../lib/supabase';
+import { supabase, errorText, authProviders } from '../lib/supabase';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { useSite } from '../lib/site';
 import { ROLE_LABEL } from '../lib/types';
 import { Dot, Empty, Help, Icon } from '../components/ui';
-import Crud from './Crud';
+import Crud, { Modal } from './Crud';
 import * as R from './resources';
 import { EnquiryDetail, EnquiryList } from './Enquiries';
 import { BookingDetail, BookingList } from './Bookings';
@@ -127,8 +129,84 @@ function AdminWordmark() {
 
 const initials = (s?: string | null) => (s ?? '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('') || '?';
 
+const PROVIDER_LABEL: Record<string, string> = { email: 'Email and password', google: 'Google' };
+
+/** Your account: the ways you can sign in, linking Google, and your password. */
+function AccountModal({ onClose }: { onClose: () => void }) {
+  const google = useGoogleEnabled();
+  const [ids, setIds] = useState<UserIdentity[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pw, setPw] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    const { data, error } = await supabase.auth.getUserIdentities();
+    if (error) setErr(errorText(error)); else setIds(data.identities);
+  };
+  useEffect(() => { void load(); }, []);
+
+  const hasGoogle = Boolean(ids?.some((i) => i.provider === 'google'));
+  const hasPassword = Boolean(ids?.some((i) => i.provider === 'email'));
+
+  const linkGoogle = async () => {
+    setErr(null); setBusy(true);
+    const { error } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: `${window.location.origin}/admin` } });
+    if (error) {
+      setErr(/manual linking/i.test(error.message) ? 'Linking accounts isn\'t switched on yet. Ask the studio owner to turn on "Allow manual linking" in Supabase.' : errorText(error));
+      setBusy(false);
+    }
+  };
+  const unlink = async (identity: UserIdentity) => {
+    if (!window.confirm(`Stop signing in with ${PROVIDER_LABEL[identity.provider] ?? identity.provider}?`)) return;
+    setErr(null); setBusy(true);
+    const { error } = await supabase.auth.unlinkIdentity(identity);
+    setBusy(false);
+    if (error) setErr(errorText(error)); else { setMsg('Removed.'); await load(); }
+  };
+  const savePassword = async (e: FormEvent) => {
+    e.preventDefault(); setErr(null); setMsg(null); setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) setErr(errorText(error)); else { setPw(''); setMsg(hasPassword ? 'Password changed.' : 'Password set. You can now also sign in with your email and password.'); await load(); }
+  };
+
+  return (
+    <Modal title="Your account" onClose={onClose}>
+      {err && <div className="error">{err}</div>}
+      {msg && <div className="success"><Icon name="check" size={18} />{msg}</div>}
+      <h3 style={{ margin: "4px 0 10px" }}>Ways to sign in</h3>
+      {!ids ? <p className="muted">Loading…</p> : (
+        <ul className="a-signins">
+          {ids.map((i) => (
+            <li key={i.identity_id}>
+              <span>{i.provider === 'google' ? <GoogleMark /> : <Icon name="inbox" size={18} />}</span>
+              <div><strong>{PROVIDER_LABEL[i.provider] ?? i.provider}</strong><small>{String(i.identity_data?.email ?? '')}</small></div>
+              {ids.length > 1 && <button type="button" className="btn ghost small" disabled={busy} onClick={() => void unlink(i)}>Remove</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {google && ids && !hasGoogle && (
+        <div className="row" style={{ gap: 6 }}>
+          <button type="button" className="btn-google" disabled={busy} onClick={() => void linkGoogle()}><GoogleMark /> Link Google</button>
+          <Help>Google asks you to choose an account, then brings you back here. After that you can sign in with either.</Help>
+        </div>
+      )}
+      <form onSubmit={savePassword} className="a-form" style={{ marginTop: 18 }}>
+        <div className="field">
+          <div className="label-row"><label htmlFor="acc-pw">{hasPassword ? 'New password' : 'Set a password'}</label><Help>At least 8 characters.</Help></div>
+          <input id="acc-pw" className="input" type="password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" />
+        </div>
+        <button className="btn small" disabled={busy}>{hasPassword ? 'Change password' : 'Set password'}</button>
+      </form>
+    </Modal>
+  );
+}
+
 function UserCard() {
   const { staff, signOut } = useAuth();
+  const [account, setAccount] = useState(false);
   return (
     <div className="a-user">
       <span className="a-avatar" aria-hidden="true">{initials(staff?.name || staff?.email)}</span>
@@ -137,9 +215,11 @@ function UserCard() {
         <span>{staff?.roles.map((r) => ROLE_LABEL[r]).join(', ')}</span>
       </div>
       <div className="a-user-actions">
+        <button className="a-icon-btn" title="Your account" aria-label="Your account" onClick={() => setAccount(true)}><Icon name="shield" size={16} /></button>
         <Link to="/" className="a-icon-btn" title="View site" aria-label="View site"><Icon name="external" size={16} /></Link>
         <button className="a-icon-btn" title="Sign out" aria-label="Sign out" onClick={() => void signOut()}><Icon name="logout" size={16} /></button>
       </div>
+      {account && createPortal(<AccountModal onClose={() => setAccount(false)} />, document.body)}
     </div>
   );
 }
@@ -185,6 +265,25 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Whether Google sign-in is switched on in Supabase Auth; the button only shows when it is. */
+function useGoogleEnabled() {
+  const [on, setOn] = useState(false);
+  useEffect(() => { void authProviders().then((p) => setOn(p.google)); }, []);
+  return on;
+}
+
+/** Google's "G" mark, as its sign-in branding guidelines ask for. */
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
 const MODE_TITLE = { signin: 'Welcome back', signup: 'Join the team', magic: 'Sign in by email', reset: 'Reset your password' } as const;
 
 function Login() {
@@ -197,7 +296,26 @@ function Login() {
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const redirect = `${window.location.origin}/admin`;
+  const google = useGoogleEnabled();
   const switchMode = (m: typeof mode) => { setMode(m); setErr(null); setMsg(null); };
+
+  // Google sends people back with an error in the address when something goes wrong.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
+    const desc = q.get('error_description');
+    if (desc) {
+      setErr(/already|exists|registered/i.test(desc)
+        ? 'This Google account\'s email is already used by another account. Sign in with your password, then link Google under Your account.'
+        : `Google sign-in didn't work: ${desc.replace(/\+/g, ' ')}`);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
+
+  const withGoogle = async () => {
+    setErr(null); setBusy(true);
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect } });
+    if (error) { setErr(errorText(error)); setBusy(false); }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null); setMsg(null); setBusy(true);
@@ -205,7 +323,6 @@ function Login() {
       if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        void supabase.rpc('log_action', { p_action: 'login', p_entity: 'staff' });
       } else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: redirect } });
         if (error) throw error;
@@ -233,6 +350,14 @@ function Login() {
         </div>
         {err && <div className="error">{err}</div>}
         {msg && <div className="success"><Icon name="check" size={18} />{msg}</div>}
+        {google && (mode === 'signin' || mode === 'signup') && (
+          <>
+            <button type="button" className="btn-google" onClick={() => void withGoogle()} disabled={busy}>
+              <GoogleMark /> {mode === 'signup' ? 'Join with Google' : 'Continue with Google'}
+            </button>
+            <div className="a-or" role="separator"><span>or use your email</span></div>
+          </>
+        )}
         {mode === 'signup' && <div className="field"><label htmlFor="l-name">Your name</label><input id="l-name" className="input" required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>}
         <div className="field"><label htmlFor="l-email">Email</label><input id="l-email" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></div>
         {(mode === 'signin' || mode === 'signup') && (

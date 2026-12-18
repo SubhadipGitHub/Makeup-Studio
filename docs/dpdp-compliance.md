@@ -64,6 +64,7 @@ The Board sets the amount in proportion to the business. For a small studio the 
 | Vercel | Website hosting | Visitor IP addresses in request logs | Global network |
 | Resend | Email | Recipient name, email, message | May be outside India |
 | Google Fonts | Fonts | Visitor IP address | Global network |
+| Google (sign-in) | Optional staff sign-in; never used for clients | Staff name, email, profile picture link | Outside India |
 | WhatsApp (Meta) | Messages the client chooses to send | What the client sends | Outside India |
 
 Transfers abroad are allowed unless the government restricts a country (s.16). None is restricted so far.

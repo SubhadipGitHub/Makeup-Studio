@@ -20,6 +20,7 @@ interface AuthState {
 }
 
 const AuthContext = createContext<AuthState | null>(null);
+const LAST_LOGIN_KEY = 'studio-last-login';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -43,7 +44,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); void load(data.session); });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); void load(s); });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s); void load(s);
+      // Record each sign-in once, whichever method was used (password, email link or Google).
+      const at = s?.user.last_sign_in_at;
+      if (event === 'SIGNED_IN' && at && localStorage.getItem(LAST_LOGIN_KEY) !== at) {
+        localStorage.setItem(LAST_LOGIN_KEY, at);
+        // Deferred: calling Supabase inside this callback can deadlock the auth client.
+        setTimeout(() => { void supabase.rpc('log_action', { p_action: 'login', p_entity: 'staff' }); }, 0);
+      }
+    });
     return () => sub.subscription.unsubscribe();
   }, [load]);
 

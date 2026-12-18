@@ -102,6 +102,7 @@ supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 function
                        0009 customer confirmation switch · 0010 booking status emails · 0011 invoices · 0012 Google reviews
                        0013 privacy: erasure, data export, retention job
                        0014 booking operations: tasks, payment schedule, supplies and costs, closure, morning summary
+                       0015 Google sign-in: names new accounts from Google profiles
 supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
                        notify-booking: emails the customer when their booking status changes
                        notify-digest: emails each team member a morning summary of tasks, payments and supplies
@@ -139,6 +140,20 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
    - Raise the hourly email limit under Authentication → Rate Limits if you invite several
      people at once, then send yourself a password reset from `/admin` to confirm delivery.
 7. Invite everyone else the same way and give them roles under Team & access.
+   - **Google sign-in (optional, team only).** In Google Cloud → APIs & Services → Credentials,
+     create an OAuth client of type *Web application*. Add
+     `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised redirect URI and the
+     deployed domain as an authorised JavaScript origin. On the OAuth consent screen, ask only for
+     the default `email`, `profile` and `openid` scopes and publish the app (Testing mode limits
+     sign-in to listed test users).
+   - Supabase → Authentication → Sign In / Providers → Google: turn it on and paste the client ID
+     and client secret there (never in the repo). Then, under the same page's settings, turn on
+     **Allow manual linking** so people can link Google from **Your account**.
+   - The sign-in page shows **Continue with Google** only once the provider is on. A new Google
+     account gets no access until someone grants it a role, exactly like an email sign-up. A
+     Google account whose email matches an existing confirmed account is linked to it
+     automatically; when the emails differ, the person signs in with their password and uses
+     **Your account → Link Google**.
 8. Enquiry emails (optional; without them enquiries still arrive in the admin and by WhatsApp):
    - Deploy the function: `supabase functions deploy notify-enquiry --no-verify-jwt`. It only takes
      an enquiry id and sends at most one email per enquiry, so it needs no caller token.

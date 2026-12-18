@@ -199,7 +199,7 @@ export function Modal({ title, onClose, children, footer }: { title: ReactNode; 
   }, [onClose]);
   return (
     <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-modal="true">
+      <div className="modal" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="modal-head"><h2 style={{ margin: 0 }}>{title}</h2><button className="a-icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button></div>
         {children}
         {footer}

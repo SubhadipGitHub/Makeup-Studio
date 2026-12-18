@@ -91,7 +91,7 @@ function session() {
 }
 
 /** Answer every Supabase call from the fixtures; record RPC calls for assertions. */
-export async function mockSupabase(ctx: BrowserContext, opts: { signedIn?: boolean } = {}) {
+export async function mockSupabase(ctx: BrowserContext, opts: { signedIn?: boolean; google?: boolean } = {}) {
   const calls: { fn: string; body: unknown }[] = [];
   if (opts.signedIn) await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [AUTH_KEY, JSON.stringify(session())]);
   // Images from storage or social sites: answer with a 1×1 pixel so nothing leaves the machine.
@@ -101,6 +101,13 @@ export async function mockSupabase(ctx: BrowserContext, opts: { signedIn?: boole
   await ctx.route(`${API}/**`, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname === '/auth/v1/settings') return route.fulfill({ json: { external: { email: true, google: Boolean(opts.google) } } });
+    if (url.pathname === '/auth/v1/user') {
+      const user = session().user;
+      return route.fulfill({ json: { ...user, identities: [
+        { identity_id: 'i1', id: user.id, user_id: user.id, provider: 'email', identity_data: { email: user.email }, created_at: user.created_at },
+      ] } });
+    }
     const m = url.pathname.match(/\/rest\/v1\/(rpc\/)?([^/?]+)/);
     if (!m) return route.fulfill({ json: {} });
     const [, isRpc, name] = m;

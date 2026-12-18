@@ -2,7 +2,7 @@
 -- before the test files run. Never apply this to a real project.
 
 create schema if not exists tests;
-grant usage on schema tests to anon, authenticated;
+grant usage on schema tests to anon, authenticated, service_role;
 
 -- Fail the test file with a readable message.
 create or replace function tests.ok(p_cond boolean, p_msg text) returns void
@@ -48,6 +48,14 @@ begin
   perform set_config('role', case when p_user is null then 'anon' else 'authenticated' end, true);
 end $$;
 
+-- Act as an edge function using the service role key: no signed-in user.
+create or replace function tests.as_server() returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  perform set_config('role', 'service_role', true);
+end $$;
+
 -- A booking for a fresh client, made as postgres. Returns the booking id.
 create or replace function tests.new_booking(p_status text default 'approved', p_event date default null,
   p_quote numeric default 30000) returns uuid
@@ -64,4 +72,4 @@ begin
   return v_b;
 end $$;
 
-grant execute on all functions in schema tests to anon, authenticated;
+grant execute on all functions in schema tests to anon, authenticated, service_role;

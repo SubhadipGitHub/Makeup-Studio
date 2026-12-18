@@ -56,6 +56,24 @@ their roles or their artist link empties it at the calendar's next refresh (Goog
 every few hours, sometimes up to a day). Each person can have five live links. Deactivating
 someone under Team & access empties all of theirs straight away.
 
+### Online payments (Razorpay payment links)
+
+Off until Settings → **Take payments online** is on and the Razorpay keys are saved (setup step 8).
+Then each due payment has a **Payment link** button: it creates a Razorpay link for exactly that
+amount, which staff copy or send with **Send on WhatsApp** (Razorpay itself sends the client
+nothing). The client pays by UPI, card or net banking; Razorpay calls `razorpay-webhook`, and the
+payment is marked paid with the method and Razorpay payment id. A paid advance moves a confirmed
+booking to "advance received" (emailing the client as usual) and ticks the payment tasks.
+
+While a link is out, the payment can't be marked paid, waived, re-priced or deleted in the admin,
+so the client can't pay twice; **Cancel link** first. A link works until a week after the due date
+(at least two days, two weeks with no due date). Payments received through Razorpay can't be undone
+in the admin; refunds are made in the Razorpay dashboard. When something needs a person (a client
+pays a link after the payment was settled another way, pays after a cancellation, or the amount
+differs), it is recorded and a task appears on the booking. Every webhook delivery is checked
+against Razorpay's signature and recorded once in `payment_events`, without client details.
+Razorpay charges a fee on each payment (about 2%, UPI often less); check your plan.
+
 ### Invoices
 
 Created from a booking (or from scratch) under Admin → Invoices, edited as a draft with a live
@@ -121,10 +139,13 @@ supabase/migrations/   0001 schema · 0002 security, RLS, audit · 0003 function
                        0014 booking operations: tasks, payment schedule, supplies and costs, closure, morning summary
                        0015 Google sign-in: names new accounts from Google profiles
                        0016 calendar links for Google, Apple and Outlook calendars
+                       0017 online payments: Razorpay payment links and webhook events
 supabase/functions/    notify-enquiry: emails the team, and confirms to the customer, when a website enquiry arrives (Resend)
                        notify-booking: emails the customer when their booking status changes
                        notify-digest: emails each team member a morning summary of tasks, payments and supplies
                        calendar-feed: serves a team member's private calendar link as an iCalendar feed
+                       payment-link: creates or cancels a Razorpay payment link for a due payment
+                       razorpay-webhook: marks payments paid when Razorpay reports them
 supabase/tenants/      per-studio branding and catalogue seed (madhushree.sql)
 src/lib/               supabase client, site/branding context, auth/permissions, formatting
 src/components/        layout, enquiry form, shared UI
@@ -201,6 +222,18 @@ src/admin/             admin portal (generic CRUD engine + operational screens)
      Migration 0014 schedules it with pg_cron (job `ops-digest`, 02:17 UTC = 07:47 IST).
    - Calendar links: `supabase functions deploy calendar-feed --no-verify-jwt`. Calendar apps can't
      sign in, so the random token in each link is the credential. It needs no secrets.
+   - Online payments (optional): open a Razorpay account and complete KYC. Start with **Test mode**
+     keys to try it, then switch to live keys.
+     - Deploy `supabase functions deploy payment-link` (with the JWT check: only signed-in staff
+       call it) and `supabase functions deploy razorpay-webhook --no-verify-jwt`.
+     - Razorpay → Account & Settings → Webhooks → Add: URL
+       `https://<project-ref>.supabase.co/functions/v1/razorpay-webhook`, a secret you make up, and
+       the events `payment_link.paid`, `payment_link.expired` and `payment_link.cancelled`.
+     - Supabase → Edge Functions → Secrets: add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`
+       (Razorpay → API Keys) and `RAZORPAY_WEBHOOK_SECRET` (the webhook secret). Paste them
+       straight into Supabase; never into the repo or a chat.
+     - Admin → Settings: turn on **Take payments online**. Create a link for a small test
+       payment, pay it with Razorpay's test UPI id, and check it turns paid.
    - Each attempt is recorded in `notifications` (channel `email`): `sent`, `failed` with the
      Resend error, or `not_connected` listing what's missing. Failed attempts can be retried by
      calling the function again with the enquiry id.
@@ -235,16 +268,18 @@ Every pull request runs `.github/workflows/ci.yml`:
   with no role, artists, content managers, owners), the public enquiry and tracking functions
   and their rate limits, the booking lifecycle, tasks, payments, supplies and closing, invoice
   totals, numbering and deletion, client data export and erasure, Google sign-up names, and
-  calendar links (who can create which, what they show, and that losing access empties them).
-- **Unit tests:** `tests/unit/*.test.ts` run under Node; the calendar feed's iCalendar output
-  is parsed with ical.js the way a calendar app would read it.
+  calendar links (who can create which, what they show, and that losing access empties them),
+  and online payments (the guard while a link is out, and every webhook outcome).
+- **Unit tests:** `tests/unit/*.test.ts` run under Node: the calendar feed's iCalendar output,
+  parsed with ical.js the way a calendar app would read it, and the Razorpay webhook's signature
+  check and event parsing.
 
 To run them locally (the database tests need Docker):
 
 ```
 npx playwright install chromium   # once
 npm run test:e2e
-npm run test:unit                  # calendar feed output, parsed with ical.js
+npm run test:unit                  # calendar feed output, Razorpay signature checks
 npm run db:start                   # local Postgres on port 54322 with all migrations
 npm run test:sql
 npm run db:reset                   # start again from a blank database after changing a migration
@@ -289,9 +324,10 @@ live project only after the pull request passes and is merged.
 - Emails sent: Supabase Auth (sign-up, magic link, password reset) through the custom SMTP sender,
   and new website enquiries (to the team, and a confirmation to the customer) through the
   `notify-enquiry` function, and booking status changes to the customer through `notify-booking`.
-- Payments are recorded manually (amount and method); there is no payment gateway. Payment
-  reminders are WhatsApp messages a staff member sends from a prefilled link; nothing is sent to
-  clients automatically.
+- Payments are recorded by hand unless online payments are on, and even then staff send each
+  payment link themselves. Reminders are WhatsApp messages a staff member sends from a prefilled
+  link (with the payment link, if one is out); nothing is sent to clients automatically. Refunds
+  of online payments are made in the Razorpay dashboard and recorded by hand.
 - Invoices are printed or saved as PDF from the browser and sent by hand; they aren't emailed
   automatically. There are no credit notes or receipt vouchers for advances yet, so a
   GST-registered studio taking advances should check with its accountant how to document them.

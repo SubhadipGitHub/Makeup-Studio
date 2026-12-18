@@ -10,6 +10,20 @@ import { addDays, DueChip, n, PAYMENT_KIND_LABEL, PAYMENT_METHOD_LABEL, PAYMENT_
 
 export const paymentLabel = (p: Row) => p.label || PAYMENT_KIND_LABEL[p.kind] || 'Payment';
 
+/** The small line under a payment: when it was paid and how, or where it stands. */
+function paymentNote(p: Row) {
+  if (p.status === 'paid') {
+    const how = [p.link_status === 'paid' ? 'online' : '', p.method ? PAYMENT_METHOD_LABEL[p.method] ?? p.method : '', p.reference ?? ''].filter(Boolean).join(' · ');
+    return `Paid ${formatDate(p.paid_at)}${how ? ` · ${how}` : ''}`;
+  }
+  if (p.status === 'waived') return `Waived${p.notes ? ` · ${p.notes}` : ''}`;
+  if (p.link_status === 'created') return `Payment link sent ${formatDate(p.link_created_at)}${p.link_expires_at ? `, works until ${formatDate(p.link_expires_at)}` : ''}`;
+  const parts = [p.due_date ? `Due ${formatDate(p.due_date)}` : 'No due date'];
+  if (p.link_status === 'expired') parts.push('payment link expired');
+  if (p.reminded_at) parts.push(`reminded ${formatDate(p.reminded_at)}`);
+  return parts.join(' · ');
+}
+
 /** Quote, received, scheduled and balance for one booking. */
 export function moneyOf(quoted: unknown, rows: Row[]) {
   const quote = n(quoted);
@@ -25,7 +39,65 @@ function reminderHref(p: Row, booking: Row, customer: Row | null | undefined, di
   const phone = customer.whatsapp_same === false && customer.whatsapp ? customer.whatsapp : customer.phone;
   const first = String(customer.name ?? '').trim().split(/\s+/)[0] ?? '';
   const due = p.due_date ? (p.due_date < todayISO() ? `was due on ${formatDate(p.due_date)}` : `is due on ${formatDate(p.due_date)}`) : 'is due';
-  return whatsappHref(phone, dial, `Hi ${first}, a gentle reminder that the ${paymentLabel(p).toLowerCase()} of ${formatMoney(n(p.amount))} for your booking ${booking.reference} ${due}. Thank you!`);
+  const pay = p.link_status === 'created' && p.link_url ? ` You can pay here by UPI, card or net banking: ${p.link_url}` : '';
+  return whatsappHref(phone, dial, `Hi ${first}, a gentle reminder that the ${paymentLabel(p).toLowerCase()} of ${formatMoney(n(p.amount))} for your booking ${booking.reference} ${due}.${pay} Thank you!`);
+}
+
+/** Calls the payment-link function; returns its JSON, or the error it explained. */
+async function paymentLink(paymentId: string, action: 'create' | 'cancel') {
+  const { data, error } = await supabase.functions.invoke('payment-link', { body: { payment_id: paymentId, action } });
+  if (!error) return data as { status: string; url?: string; expires_at?: string; reused?: boolean; missing?: string[] };
+  const ctx = (error as { context?: Response }).context;
+  const body = ctx && typeof ctx.json === 'function' ? await ctx.json().catch(() => null) : null;
+  throw new Error((body as { error?: string } | null)?.error ?? error.message);
+}
+
+/** Create (or reuse) a Razorpay link for one due payment, then copy it or send it on WhatsApp. */
+function LinkModal({ p, booking, customer, onClose, onChange }: { p: Row; booking: Row; customer?: Row | null; onClose: () => void; onChange: () => void }) {
+  const { settings } = useSite();
+  const [state, setState] = useState<{ url?: string; expires?: string; missing?: string[]; err?: string; busy: boolean }>({ busy: true });
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let live = true;
+    paymentLink(p.id, 'create')
+      .then((r) => { if (!live) return; setState({ url: r.url, expires: r.expires_at, missing: r.status === 'not_connected' ? r.missing ?? [] : undefined, busy: false }); if (r.url && !r.reused) onChange(); })
+      .catch((e: Error) => live && setState({ err: e.message, busy: false }));
+    return () => { live = false; };
+  }, [p.id]);
+  const cancel = async () => {
+    if (!window.confirm('Cancel this payment link? The client won\'t be able to pay with it any more.')) return;
+    setState((s) => ({ ...s, busy: true, err: undefined }));
+    try { await paymentLink(p.id, 'cancel'); onChange(); onClose(); } catch (e) { setState((s) => ({ ...s, busy: false, err: (e as Error).message })); }
+  };
+  const copy = async () => { if (state.url) { try { await navigator.clipboard.writeText(state.url); setCopied(true); } catch { setCopied(false); } } };
+  const phone = customer ? (customer.whatsapp_same === false && customer.whatsapp ? customer.whatsapp : customer.phone) : '';
+  const first = String(customer?.name ?? '').trim().split(/\s+/)[0] ?? '';
+  const send = state.url && phone ? whatsappHref(phone, settings?.country_dial_code,
+    `Hi ${first}, here is the link to pay the ${paymentLabel(p).toLowerCase()} of ${formatMoney(n(p.amount))} for your booking ${booking.reference}: ${state.url}\nIt works with any UPI app, card or net banking. Thank you!`) : '';
+  return (
+    <Modal title={`Payment link: ${paymentLabel(p)}`} onClose={onClose}>
+      <p className="muted small" style={{ marginTop: 0 }}>{formatMoney(n(p.amount))} for {booking.reference}. When the client pays, this payment is marked paid by itself{p.kind === 'advance' ? ' and the booking moves to “advance received”' : ''}.</p>
+      {state.busy && !state.url && <p className="small">Creating the link…</p>}
+      {state.err && <div className="error">{state.err}</div>}
+      {state.missing && (
+        <div className="error">Razorpay isn&rsquo;t connected yet: {state.missing.join(' and ')} {state.missing.length === 1 ? 'is' : 'are'} missing from the Supabase function secrets. The README explains where to add them.</div>
+      )}
+      {state.url && (
+        <div className="a-feed-new">
+          <label htmlFor="pay-link"><strong>Link for the client</strong></label>
+          <div className="row" style={{ gap: 8 }}>
+            <input id="pay-link" className="input" readOnly value={state.url} onFocus={(e) => e.currentTarget.select()} />
+            <button className="btn ghost small" onClick={copy}><Icon name="copy" size={16} />{copied ? 'Copied' : 'Copy'}</button>
+          </div>
+          {state.expires && <p className="small muted" style={{ margin: 0 }}>Works until {formatDate(state.expires)}.</p>}
+          <div className="row" style={{ gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+            {send && <a className="btn small" href={send} target="_blank" rel="noreferrer"><Icon name="chat" size={16} />Send on WhatsApp</a>}
+            <button className="btn ghost small" onClick={cancel} disabled={state.busy}>Cancel link</button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
 }
 
 function PaidModal({ p, onClose, onSaved }: { p: Row; onClose: () => void; onSaved: () => void }) {
@@ -143,7 +215,10 @@ function PaymentActions({ p, booking, customer, onChange, onPaid }: { p: Row; bo
   const { can } = useAuth();
   const { settings } = useSite();
   const [err, setErr] = useState<string | null>(null);
+  const [link, setLink] = useState(false);
   if (!can('payments', 3)) return null;
+  const linkOut = p.link_status === 'created';
+  const paidOnline = p.status === 'paid' && p.link_status === 'paid';
   const set = async (patch: Row) => {
     setErr(null);
     const { error } = await supabase.from('booking_payments').update(patch).eq('id', p.id);
@@ -152,14 +227,18 @@ function PaymentActions({ p, booking, customer, onChange, onPaid }: { p: Row; bo
   const remind = reminderHref(p, booking, customer, settings?.country_dial_code);
   return (
     <span className="pay-actions">
-      {p.status === 'due' && <button className="btn small" onClick={() => onPaid(p)}>Mark paid</button>}
+      {p.status === 'due' && settings?.online_payments && (
+        <button className={`btn small${linkOut ? '' : ' ghost'}`} onClick={() => setLink(true)} title="A Razorpay link the client pays by UPI, card or net banking"><Icon name="wallet" size={15} />Payment link</button>
+      )}
+      {p.status === 'due' && !linkOut && <button className="btn small" onClick={() => onPaid(p)}>Mark paid</button>}
       {p.status === 'due' && remind && (
         <a className="btn ghost small" href={remind} target="_blank" rel="noreferrer" onClick={() => void set({ reminded_at: new Date().toISOString() })}
           title={p.reminded_at ? `Last reminded ${formatDate(p.reminded_at)}` : 'Opens WhatsApp with a reminder you can edit'}><Icon name="chat" size={15} />Remind</a>
       )}
-      {p.status === 'due' && <button className="btn ghost small" onClick={() => set({ status: 'waived' })} title="Not collecting this">Waive</button>}
-      {p.status !== 'due' && <button className="btn ghost small" onClick={() => set({ status: 'due', paid_at: null })}>{p.status === 'paid' ? 'Undo payment' : 'Restore'}</button>}
+      {p.status === 'due' && !linkOut && <button className="btn ghost small" onClick={() => set({ status: 'waived' })} title="Not collecting this">Waive</button>}
+      {p.status !== 'due' && !paidOnline && <button className="btn ghost small" onClick={() => set({ status: 'due', paid_at: null })}>{p.status === 'paid' ? 'Undo payment' : 'Restore'}</button>}
       {err && <span className="error small">{err}</span>}
+      {link && <LinkModal p={p} booking={booking} customer={customer} onClose={() => setLink(false)} onChange={onChange} />}
     </span>
   );
 }
@@ -193,8 +272,7 @@ export function PaymentPanel({ booking, customer, rows, onChange }: { booking: R
               <div className="pay-main">
                 <span>{manage ? <button type="button" className="link-btn" onClick={() => setEdit(p)}>{paymentLabel(p)}</button> : paymentLabel(p)}</span>
                 <span className="small muted">
-                  {p.status === 'paid' ? `Paid ${formatDate(p.paid_at)}${p.method ? ` · ${PAYMENT_METHOD_LABEL[p.method] ?? p.method}` : ''}${p.reference ? ` · ${p.reference}` : ''}`
-                    : p.status === 'waived' ? `Waived${p.notes ? ` · ${p.notes}` : ''}` : p.reminded_at ? `Reminded ${formatDate(p.reminded_at)}` : p.due_date ? `Due ${formatDate(p.due_date)}` : 'No due date'}
+                  {paymentNote(p)}
                 </span>
               </div>
               <b className="pay-amt">{formatMoney(n(p.amount))}</b>
@@ -265,7 +343,7 @@ export function PaymentsPage() {
                   <li key={p.id} className="pay is-due">
                     <div className="pay-main">
                       <span><Link className="link" to={`/admin/bookings/${b.id}`}>{b.reference}</Link> · {paymentLabel(p)}</span>
-                      <span className="small muted">{b.customer?.name ?? 'Client'}{b.event_date ? ` · event ${formatDate(b.event_date)}` : ''}{p.reminded_at ? ` · reminded ${formatDate(p.reminded_at)}` : ''}</span>
+                      <span className="small muted">{b.customer?.name ?? 'Client'}{b.event_date ? ` · event ${formatDate(b.event_date)}` : ''}{p.link_status === 'created' ? ' · payment link sent' : p.link_status === 'expired' ? ' · payment link expired' : ''}{p.reminded_at ? ` · reminded ${formatDate(p.reminded_at)}` : ''}</span>
                     </div>
                     <b className="pay-amt">{formatMoney(n(p.amount))}</b>
                     <DueChip date={p.due_date} />

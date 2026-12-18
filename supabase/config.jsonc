@@ -466,12 +466,15 @@
   },
 
   // Deployed with verify_jwt off: the notify functions are called by database triggers and cron,
-  // and calendar apps can't sign in, so the token in a calendar link is its credential.
+  // calendar apps can't sign in, so the token in a calendar link is its credential, and Razorpay
+  // signs its webhooks instead. payment-link is called by signed-in staff.
   "functions": {
     "calendar-feed": { "verify_jwt": false },
     "notify-enquiry": { "verify_jwt": false },
     "notify-booking": { "verify_jwt": false },
-    "notify-digest": { "verify_jwt": false }
+    "notify-digest": { "verify_jwt": false },
+    "razorpay-webhook": { "verify_jwt": false },
+    "payment-link": { "verify_jwt": true }
   },
 
   "analytics": {

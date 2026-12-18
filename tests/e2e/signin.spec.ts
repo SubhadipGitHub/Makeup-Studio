@@ -31,7 +31,7 @@ test.describe('sign-in options', () => {
     await mockSupabase(context, { signedIn: true, google: true });
     const errors = watchErrors(page);
     await page.goto('/admin');
-    if (isMobile) await page.getByRole('button', { name: 'More' }).click();
+    if (isMobile) await page.getByRole('button', { name: 'More', exact: true }).click();
     await page.getByRole('button', { name: 'Your account' }).locator('visible=true').click();
     const dialog = page.getByRole('dialog', { name: 'Your account' });
     await expect(dialog.getByText('Email and password')).toBeVisible();
